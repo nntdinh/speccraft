@@ -43,6 +43,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:workflows": "python -c \"import ast, glob; [compile(open(f, encoding='utf-8').read(), f, 'exec', flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT) for f in glob.glob('plugin/workflows/*.py')]; print('Workflows syntax OK')\"",
+    "version": "node -e \"const fs=require('fs');const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));const p=JSON.parse(fs.readFileSync('plugin/plugin.json','utf8'));p.version=pkg.version;fs.writeFileSync('plugin/plugin.json',JSON.stringify(p,null,2)+'\\n');\" && git add plugin/plugin.json",
     "prepublishOnly": "npm run typecheck && npm run build && npm test && npm run check:workflows",
     "install:plugin": "node -e \"const fs=require('fs'),os=require('os'),p=require('path');const d=p.join(os.homedir(),'.gemini','config','plugins','speccraft');fs.rmSync(d,{recursive:true,force:true});fs.cpSync('plugin',d,{recursive:true});console.log('Installed plugin to',d)\""
   },

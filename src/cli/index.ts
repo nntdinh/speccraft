@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Command } from "commander";
 import pc from "picocolors";
 import { initProject, createChange, loadConfig } from "../core/scaffold.js";
-import { getPluginDir } from "../core/paths.js";
+import { getPackageRoot, getPluginDir } from "../core/paths.js";
 import { validateWorkspace } from "../core/validator.js";
 import { getWorkspaceStatus } from "../core/status.js";
 import { archiveChange } from "../core/archive.js";
@@ -28,6 +28,16 @@ import {
 import type { TargetAgent, UiIntegration } from "../schemas/config.js";
 import type { ChangeMode } from "../schemas/change.js";
 
+function getCliVersion(): string {
+  try {
+    const pkgPath = path.join(getPackageRoot(), "package.json");
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { version?: string };
+    return pkg.version || "0.1.0";
+  } catch {
+    return "0.1.0";
+  }
+}
+
 const program = new Command();
 
 program
@@ -35,7 +45,7 @@ program
   .description(
     "Unified Spec-Driven Engineering CLI (Product Spec + Tech Architecture + UI/UX + Living Docs)"
   )
-  .version("0.1.0");
+  .version(getCliVersion());
 
 program
   .command("init")

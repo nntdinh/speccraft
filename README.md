@@ -1,1 +1,57 @@
-# speccraft
+# SpecCraft
+
+Unified Spec-Driven Engineering framework for the AI era covering **Product Spec**, **Technical Architecture**, **UI/UX Design**, and **Centralized Living Docs** — packaged as a lightweight **TypeScript CLI** + **Antigravity Plugin** with `/swarm` and **Code Mode (`run_workflow`)** support.
+
+## Core Principles
+1. **Living Truth (`docs/`) vs. Active Changes (`.speccraft/changes/`)**: Keep `docs/` clean and human-readable; propose deltas in `.speccraft/changes/`, then sync back on completion.
+2. **Human-First, No Wall of Text**: Visual-first templates (Mermaid diagrams, decision tables, <= 250-line budget) with **User Stories co-located right below UI Flows/Screens**.
+3. **Right-Sized Ceremony**: Choose `quick`, `standard`, or `swarm` (`--shard-tasks` into `tasks/backend.md`, `tasks/frontend.md`, `tasks/qa.md` with disjoint file ownership).
+4. **Tiered Verification (Pragmatic TDD)**: TDD Red→Green for core logic/contracts, visual+smoke for UI, opt-in Integration & Load tests by risk profile.
+5. **Code Mode (`run_workflow`)**: Programmatic Python workflows for parallel 4-angle review, git-diff Living Docs drift detection, and context indexing.
+
+## Quickstart
+
+### Install from npm
+
+```bash
+npm install -g @nntdinh/speccraft
+
+# Install or update the Antigravity plugin (~/.gemini/config/plugins/speccraft)
+speccraft install-plugin
+```
+
+### Use in a project
+
+```bash
+# Initialize in a project
+speccraft init --ui design-as-code
+
+# Start a change proposal (quick | standard | swarm)
+speccraft new add-user-profile --mode standard
+speccraft new rebuild-checkout --mode swarm --shard-tasks
+
+# Validate schemas, tokens, doc budgets, and cross-pillar references
+speccraft validate
+speccraft status
+
+# Archive once tasks are complete & docs are synced
+speccraft archive add-user-profile
+
+# Audit production readiness & list DevOps tasks (CI/CD, self-host monitoring, SSL, backups, runbook)
+speccraft devops --target selfhost
+```
+
+## Antigravity Plugin
+Run `speccraft install-plugin` (or `npm run install:plugin` from source) to copy `plugin/` into `~/.gemini/config/plugins/speccraft/` and activate:
+- Always-on guardrails (`plugin/rules/AGENTS.md`)
+- Lifecycle Skills (`speccraft`, `speccraft-onboard`, `speccraft-quick`, `speccraft-explore`, `speccraft-propose`, `speccraft-ui-sync`, `speccraft-review`, `speccraft-implement`, `speccraft-sync`, `speccraft-devops`, plus rule skills)
+- Code Mode Python Workflows (`plugin/workflows/review_change.py`, `drift_check.py`, `index_docs.py`, `onboard_repo.py`)
+
+## Development
+
+```bash
+npm install
+npm run build
+npm test
+npm run check:workflows
+```

@@ -1,0 +1,21 @@
+{
+  "name": "review_change",
+  "description": "Parallel 4-angle SpecCraft review (Product Spec, Tech Architecture, UI/UX Consistency, Execution & Tasks) using Code Mode.",
+  "entry": "review_change.py",
+  "args": {
+    "type": "object",
+    "properties": {
+      "slug": {
+        "type": "string",
+        "description": "Active change slug under .speccraft/changes/<slug>"
+      },
+      "model": {
+        "type": "string",
+        "enum": ["inherit", "flash", "flash_lite", "pro"],
+        "default": "flash",
+        "description": "Model tier for parallel reviewer agents"
+      }
+    },
+    "required": ["slug"]
+  }
+}

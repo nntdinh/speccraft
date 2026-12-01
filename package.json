@@ -1,0 +1,64 @@
+{
+  "name": "@nntdinh/speccraft",
+  "version": "0.1.0",
+  "description": "Unified Spec-Driven Engineering framework covering Product Spec, Technical Architecture, UI/UX Design, and Centralized Living Docs with Swarm & Code Mode support.",
+  "author": "Dinh Nguyen <nguyenngocthiendinh@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nntdinh/speccraft.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nntdinh/speccraft/issues"
+  },
+  "homepage": "https://github.com/nntdinh/speccraft#readme",
+  "keywords": [
+    "speccraft",
+    "spec-driven",
+    "living-docs",
+    "antigravity",
+    "ai-engineering",
+    "architecture",
+    "cli",
+    "swarm"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "bin": {
+    "speccraft": "dist/cli/index.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "plugin",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/cli/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:workflows": "python -c \"import ast, glob; [compile(open(f, encoding='utf-8').read(), f, 'exec', flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT) for f in glob.glob('plugin/workflows/*.py')]; print('Workflows syntax OK')\"",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test && npm run check:workflows",
+    "install:plugin": "node -e \"const fs=require('fs'),os=require('os'),p=require('path');const d=p.join(os.homedir(),'.gemini','config','plugins','speccraft');fs.rmSync(d,{recursive:true,force:true});fs.cpSync('plugin',d,{recursive:true});console.log('Installed plugin to',d)\""
+  },
+  "dependencies": {
+    "commander": "^13.1.0",
+    "picocolors": "^1.1.1",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.7"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

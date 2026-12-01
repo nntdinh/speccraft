@@ -1,0 +1,25 @@
+{
+  "name": "drift_check",
+  "description": "Detect drift between implemented code (git diff) and SpecCraft Living Docs across Product, Architecture, and UI/UX pillars.",
+  "entry": "drift_check.py",
+  "args": {
+    "type": "object",
+    "properties": {
+      "slug": {
+        "type": "string",
+        "description": "Active change slug under .speccraft/changes/<slug>"
+      },
+      "baseRef": {
+        "type": "string",
+        "default": "HEAD",
+        "description": "Git ref to diff against (e.g. HEAD, main)"
+      },
+      "model": {
+        "type": "string",
+        "enum": ["inherit", "flash", "flash_lite", "pro"],
+        "default": "flash"
+      }
+    },
+    "required": ["slug"]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "index_docs",
+  "description": "Compress a large SpecCraft docs/ directory into a compact context map using parallel lightweight agents.",
+  "entry": "index_docs.py",
+  "args": {
+    "type": "object",
+    "properties": {
+      "docsRoot": {
+        "type": "string",
+        "default": "docs"
+      },
+      "model": {
+        "type": "string",
+        "enum": ["flash_lite", "flash", "inherit"],
+        "default": "flash_lite"
+      }
+    }
+  }
+}

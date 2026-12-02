@@ -1,7 +1,7 @@
 {
   "name": "speccraft",
   "displayName": "SpecCraft",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Unified Spec-Driven Engineering framework covering Product Spec, Technical Architecture, UI/UX Design, and Centralized Living Docs with Swarm and Code Mode workflows.",
   "suggestedPrompts": [
     "Onboard this existing codebase into SpecCraft Living Docs with /speccraft-onboard",

@@ -1,0 +1,40 @@
+{
+  "name": "onboard_repo",
+  "description": "Token-efficient 3-tier brownfield onboarding workflow: loads 0-token repo-map.md, runs Architecture Recon, fans out parallel per-module analysis with hard file budgets, and synthesizes SpecCraft Living Docs & Rules.",
+  "entry": "onboard_repo.py",
+  "args": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": ["quick", "full"],
+        "default": "full"
+      },
+      "focus": {
+        "type": "string",
+        "default": ""
+      },
+      "model": {
+        "type": "string",
+        "enum": ["flash_lite", "flash", "inherit"],
+        "default": "flash"
+      },
+      "maxFilesPerModule": {
+        "type": "integer",
+        "default": 5
+      },
+      "maxCharsPerFile": {
+        "type": "integer",
+        "default": 10000
+      },
+      "maxModules": {
+        "type": "integer",
+        "default": 12
+      },
+      "writeDocs": {
+        "type": "boolean",
+        "default": false
+      }
+    }
+  }
+}

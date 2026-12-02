@@ -18,13 +18,17 @@ npm install -g @nntdinh/speccraft
 
 # Install or update the Antigravity plugin (~/.gemini/config/plugins/speccraft)
 speccraft install-plugin
+
+# Include WebKit default Backend & Frontend architecture rules for web projects
+speccraft install-plugin --webkit
 ```
 
 ### Use in a project
 
 ```bash
-# Initialize in a project
+# Initialize in a project (add --webkit for WebKit BE/FE rule presets)
 speccraft init --ui design-as-code
+speccraft init --ui design-as-code --webkit
 
 # Start a change proposal (quick | standard | swarm)
 speccraft new add-user-profile --mode standard

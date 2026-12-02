@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import os from "node:os";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Command } from "commander";
 import pc from "picocolors";
 import { initProject, createChange, loadConfig } from "../core/scaffold.js";
-import { getPackageRoot, getPluginDir } from "../core/paths.js";
+import { getPackageRoot } from "../core/paths.js";
+import { installPlugin } from "../core/plugin.js";
 import { validateWorkspace } from "../core/validator.js";
 import { getWorkspaceStatus } from "../core/status.js";
 import { archiveChange } from "../core/archive.js";
@@ -61,6 +61,11 @@ program
     "Comma-separated AI targets: antigravity,claude,cursor,codex,all",
     "antigravity"
   )
+  .option(
+    "--webkit",
+    "Use WebKit preset for backend-architecture.md & frontend-architecture.md",
+    false
+  )
   .option("--force", "Overwrite existing template files", false)
   .action((opts) => {
     const rawTargets: string = opts.target;
@@ -74,6 +79,7 @@ program
       projectName: opts.name,
       uiIntegration: opts.ui as UiIntegration,
       targets,
+      webkit: Boolean(opts.webkit),
       force: opts.force,
     });
 
@@ -583,21 +589,24 @@ program
     "--dest <dir>",
     "Custom destination directory for the Antigravity plugin"
   )
+  .option(
+    "--webkit",
+    "Include WebKit default Backend & Frontend architecture rules in the installed plugin",
+    false
+  )
   .action((opts) => {
     try {
-      const srcDir = getPluginDir();
-      if (!existsSync(srcDir)) {
-        throw new Error(`Plugin source directory not found at ${srcDir}`);
-      }
-      const destDir = opts.dest
-        ? path.resolve(opts.dest)
-        : path.join(os.homedir(), ".gemini", "config", "plugins", "speccraft");
+      const result = installPlugin({
+        destDir: opts.dest,
+        webkit: Boolean(opts.webkit),
+      });
 
-      rmSync(destDir, { recursive: true, force: true });
-      mkdirSync(path.dirname(destDir), { recursive: true });
-      cpSync(srcDir, destDir, { recursive: true });
-
-      console.log(pc.green(`✓ Installed SpecCraft Antigravity plugin to ${destDir}`));
+      console.log(pc.green(`✓ Installed SpecCraft Antigravity plugin to ${result.destDir}`));
+      console.log(
+        pc.dim(
+          `  Rules included: ${result.includedRules.join(", ")}${result.webkit ? " (webkit)" : ""}`
+        )
+      );
       console.log(pc.dim("  Start a new Antigravity conversation (or reload window) to load updated skills & rules."));
     } catch (err) {
       console.error(pc.red(`✗ ${err instanceof Error ? err.message : String(err)}`));

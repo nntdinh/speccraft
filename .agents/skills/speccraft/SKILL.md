@@ -1,0 +1,84 @@
+---
+name: speccraft
+description: Unified entry point for the SpecCraft framework (Product Spec + Technical Architecture + UI/UX Design + Modular Living Docs + Docker Preview + Rules + Quick Spec + Brownfield Onboard + DevOps Production Readiness). Runs the full automated 2-Gate workflow by default, or routes explicit subcommands (init, onboard, quick, explore, propose, ui-sync, review, implement, preview, sync, devops, status, constitution, arch-backend, arch-frontend).
+---
+
+# SpecCraft Unified Workflow (2-Gate Auto-Flow)
+
+By default, when the user gives a feature request with `/speccraft <feature>` (or `/speccraft run <feature>`, including inside `/swarm`), run the **entire lifecycle automatically** and **stop ONLY at the 2 Human Gates** below.
+
+> **Strict Context Boundary**: Always read `docs/INDEX.md`, `docs/modules/`, `.speccraft/rules/*`, and ONLY the single active `.speccraft/changes/<slug>/`. **NEVER** read or grep `.speccraft/archive/**` or unrelated changes.
+
+---
+
+## Default Mode: Automated 2-Gate Workflow
+
+### Phase A — Docs, Design & Review (Auto-run until Gate 1)
+1. **Preflight & Rules**:
+   - If `.speccraft/config.yaml` does not exist, run `speccraft init` first.
+   - Read `.speccraft/rules/constitution.md`, `.speccraft/rules/backend-architecture.md`, and `.speccraft/rules/frontend-architecture.md`.
+2. **Read Living Truth (Modular Monolith)**:
+   - Read `docs/INDEX.md`, `docs/modules/README.md`, and affected `docs/modules/<module>/MODULE.md` (or run `plugin/workflows/index_docs.py` via `run_workflow` if `docs/` has >10 files).
+3. **Scaffold & Author Concise Docs**:
+   - Pick mode automatically: `swarm` (`--shard-tasks`) if inside an active `/swarm` session or large multi-workstream feature; `quick` for tiny fixes; `standard` otherwise.
+   - Identify affected modular-monolith modules and run `speccraft new <slug> --mode <mode> --modules <m1,m2>`.
+   - Fill all artifacts concisely (<= 250 lines/file):
+     - `proposal.md` (5-line Executive Summary + decisions)
+     - `tech-design.md` (Mermaid delta + Module Contract table + **Tiered Verification Matrix** incl. Docker Preview)
+     - `ui-spec.md` (Mermaid user flow + 4 UI states + **co-located User Stories & ACs**)
+     - `spec-delta.md` (`Given / When / Then`)
+     - `tasks.md` (or `tasks/backend.md`, `tasks/frontend.md`, `tasks/qa.md` with disjoint `<!-- owns: ... -->` globs and `<!-- rules: ... -->` headers)
+     - `swarm-dashboard.md` (when `swarm` mode: populate Worker Roster, module scope, and Resume Checkpoint so implementation can also be deferred & resumed later)
+   - If `uiIntegration` is `stitch` in `.speccraft/config.yaml`, also run `speccraft-ui-sync`.
+4. **Auto-Validate & Auto-Review**:
+   - Update `change.yaml` (`status: "in-review"`), run `speccraft validate <slug>`, and fix any schema/link issues.
+   - Run Code Mode `review_change.py` via `run_workflow` for parallel 4-angle review (which checks compliance against `.speccraft/rules/*`) and fix obvious blockers before presenting.
+5. **HUMAN GATE 1 (STOP & WAIT)**:
+   - Present a crisp review card: **5-line Summary + Modules Affected + links to `tech-design.md`, `ui-spec.md` & `swarm-dashboard.md` + 4-angle Review Verdict + key decisions**.
+   - **DO NOT write application code or spawn coding workers until the user approves.**
+
+### Phase B — Implement, Verify, Docker Preview & Living Docs Sync (Auto-run until Gate 2)
+Once the user approves Gate 1 (now or resumed later from `swarm-dashboard.md`), run the entire implementation pipeline without stopping:
+1. Update `change.yaml` to `status: "implementing"` (and `swarm.status: "running"` if Swarm).
+2. **Execute Implementation**:
+   - **If in `/swarm` session (or `mode: swarm`)**:
+     - Read `swarm-dashboard.md` first (if resuming, spawn only `pending`/`paused` workers).
+     - Run `speccraft context <slug> --role <backend|frontend|qa>` to get each worker's strict allowlist.
+     - Spawn `tech-worker` (`tasks/backend.md` + `constitution.md` + `backend-architecture.md`), `ui-worker` (`tasks/frontend.md` + `constitution.md` + `frontend-architecture.md`), and `qa-worker` (`tasks/qa.md` + all rules) with `workspace:"share"`.
+     - Keep `swarm-dashboard.md` updated with worker status & handoff notes until all workers finish and merge cleanly.
+   - **Otherwise**: Execute tasks sequentially in the main agent while respecting `.speccraft/rules/*`.
+   - Strictly follow the **Tiered Verification Matrix** and check off `- [x]` in task files.
+3. **Verify & Build Docker Preview**:
+   - Run all enabled automated test tiers and verify passing status.
+   - If `preview.enabled` is true in `.speccraft/config.yaml` (check via `speccraft preview`):
+     - Build and start containers using `preview.buildCommand` (e.g. `docker compose up -d --build`). If `docker-compose.yml` is missing, inform the user or scaffold one if requested.
+     - Verify container status (`docker compose ps`) and healthcheck (`preview.healthcheckUrl`).
+     - Record the live **Preview URL(s)** in `swarm-dashboard.md` (if present).
+4. **Sync Modular Living Docs**:
+   - Run Code Mode `drift_check.py` via `run_workflow`.
+   - Sync **User Stories + API/Event Contracts + UI Screens** into each affected module's `docs/modules/<module>/MODULE.md` (and update `docs/modules/README.md`, `docs/product/CAPABILITIES.md`, `docs/architecture/SYSTEM.md` as needed).
+   - Re-run `speccraft validate <slug>` + `speccraft status`.
+5. **HUMAN GATE 2 (STOP & WAIT)**:
+   - Present: **Implementation Summary + Test Results + Live Docker Preview Link(s) (with stop command) + Module Docs Updated + `speccraft status`**.
+   - Let the user test via the Docker Preview link and confirm final sign-off; once confirmed, update `swarm-dashboard.md` to `completed` and run `speccraft archive <slug>`.
+   - If the user is ready to ship to production, offer `/speccraft devops` (`speccraft-devops`) to set up CI/CD, monitoring, SSL, backups, and `docs/ops/RUNBOOK.md`.
+
+---
+
+## Manual Subcommands (Optional Override)
+If the user explicitly asks for a single step:
+- `init` → Run `speccraft init` and help fill initial `docs/` & `.speccraft/rules/`.
+- `onboard [--quick] [--focus <m1,m2>] [--incremental]` → Follow `speccraft-onboard` (0-token `speccraft scan` + parallel `onboard_repo.py` to generate Living Docs & rules for an existing codebase).
+- `quick <description>` → Follow `speccraft-quick` (fast lightweight spec: `proposal.md` + `tasks.md` only, then sync `./docs` & archive).
+- `constitution` → Follow `speccraft-constitution` (edit `.speccraft/rules/constitution.md`).
+- `arch-backend` → Follow `speccraft-arch-backend` (edit `.speccraft/rules/backend-architecture.md`).
+- `arch-frontend` → Follow `speccraft-arch-frontend` (edit `.speccraft/rules/frontend-architecture.md`).
+- `explore` → Follow `speccraft-explore`.
+- `propose <slug>` → Follow `speccraft-propose`.
+- `ui-sync <slug>` → Follow `speccraft-ui-sync`.
+- `review <slug>` → Follow `speccraft-review` (`review_change.py`).
+- `implement <slug>` → Follow `speccraft-implement`.
+- `preview` → Run `speccraft preview`, execute Docker build/up, and return clickable test URL(s).
+- `sync <slug>` → Follow `speccraft-sync` (`drift_check.py` + sync `docs/modules/` + `speccraft archive`).
+- `devops [--target selfhost|cloud]` → Follow `speccraft-devops` (audit production readiness, let user select DevOps modules such as CI/CD, self-host log/resource monitoring, reverse proxy/SSL, backups & runbook, then implement and verify).
+- `status` → Run `speccraft status`.

@@ -27,6 +27,7 @@ export interface InitOptions {
   projectName?: string;
   uiIntegration?: UiIntegration;
   targets?: TargetAgent[];
+  webkit?: boolean;
   force?: boolean;
 }
 
@@ -157,16 +158,28 @@ export function initProject(opts: InitOptions): InitResult {
   );
 
   const rulesTemplateDir = path.join(getTemplatesDir(), "rules");
+  const webkitPresetDir = opts.webkit
+    ? path.join(getTemplatesDir(), "presets", "webkit")
+    : null;
   if (existsSync(rulesTemplateDir)) {
-    copyTemplateDir(
-      rulesTemplateDir,
-      path.join(cwd, config.rulesRoot),
-      vars,
-      force,
-      cwd,
-      createdFiles,
-      skippedFiles
-    );
+    const destRulesDir = path.join(cwd, config.rulesRoot);
+    mkdirSync(destRulesDir, { recursive: true });
+    for (const entry of readdirSync(rulesTemplateDir)) {
+      const presetPath =
+        webkitPresetDir && existsSync(path.join(webkitPresetDir, entry))
+          ? path.join(webkitPresetDir, entry)
+          : null;
+      const srcPath = presetPath ?? path.join(rulesTemplateDir, entry);
+      const destPath = path.join(destRulesDir, entry);
+      const rel = path.relative(cwd, destPath);
+      if (existsSync(destPath) && !force) {
+        skippedFiles.push(rel);
+        continue;
+      }
+      const raw = readFileSync(srcPath, "utf8");
+      writeFileSync(destPath, renderTemplate(raw, vars), "utf8");
+      createdFiles.push(rel);
+    }
   }
 
   exportTargetIntegrations(cwd, targets, force, createdFiles, skippedFiles);

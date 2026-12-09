@@ -16,7 +16,9 @@ By default, when the user gives a feature request with `/speccraft <feature>` (o
 ### Phase A — Docs, Design & Review (Auto-run until Gate 1)
 1. **Preflight & Rules**:
    - If `.speccraft/config.yaml` does not exist, run `speccraft init` first.
-   - Read `.speccraft/rules/constitution.md`, `.speccraft/rules/backend-architecture.md`, and `.speccraft/rules/frontend-architecture.md`.
+   - Read `.speccraft/rules/constitution.md` (always).
+   - **If inside `/swarm` (Thin Coordinator)**: Do **NOT** read `backend-architecture.md`, `frontend-architecture.md`, `DESIGN.md`, `tokens.json`, or FE/BE skills in the Coordinator. Delegate `tech-design.md` / `ui-spec.md` drafting to domain subagents if needed, or keep Coordinator strictly at `proposal.md` + `spec-delta.md` + `swarm-dashboard.md` level.
+   - **If single-agent (`standard`/`quick`)**: Read `.speccraft/rules/backend-architecture.md` and `.speccraft/rules/frontend-architecture.md` as needed for the layers you will edit.
 2. **Read Living Truth (Modular Monolith)**:
    - Read `docs/INDEX.md`, `docs/modules/README.md`, and affected `docs/modules/<module>/MODULE.md` (or run `plugin/workflows/index_docs.py` via `run_workflow` if `docs/` has >10 files).
 3. **Scaffold & Author Concise Docs**:
@@ -37,15 +39,15 @@ By default, when the user gives a feature request with `/speccraft <feature>` (o
    - Present a crisp review card: **5-line Summary + Modules Affected + links to `tech-design.md`, `ui-spec.md` & `swarm-dashboard.md` + 4-angle Review Verdict + key decisions**.
    - **DO NOT write application code or spawn coding workers until the user approves.**
 
-### Phase B — Implement, Verify, Docker Preview & Living Docs Sync (Auto-run until Gate 2)
+### Phase B — Implement, Verify & Docker Preview (Auto-run until Gate 2)
 Once the user approves Gate 1 (now or resumed later from `swarm-dashboard.md`), run the entire implementation pipeline without stopping:
 1. Update `change.yaml` to `status: "implementing"` (and `swarm.status: "running"` if Swarm).
 2. **Execute Implementation**:
-   - **If in `/swarm` session (or `mode: swarm`)**:
-     - Read `swarm-dashboard.md` first (if resuming, spawn only `pending`/`paused` workers).
-     - Run `speccraft context <slug> --role <backend|frontend|qa>` to get each worker's strict allowlist.
-     - Spawn `tech-worker` (`tasks/backend.md` + `constitution.md` + `backend-architecture.md`), `ui-worker` (`tasks/frontend.md` + `constitution.md` + `frontend-architecture.md`), and `qa-worker` (`tasks/qa.md` + all rules) with `workspace:"share"`.
-     - Keep `swarm-dashboard.md` updated with worker status & handoff notes until all workers finish and merge cleanly.
+   - **If in `/swarm` session (or `mode: swarm`) — Thin Coordinator Protocol**:
+     - Read ONLY `constitution.md`, `change.yaml`, `proposal.md`, and `swarm-dashboard.md` (if resuming, spawn only `pending`/`paused` workers). **DO NOT** read FE/BE architecture rules, `tech-design.md`, `ui-spec.md`, `DESIGN.md`, `tokens.json`, or FE/BE skills in the Coordinator.
+     - Run `speccraft context <slug> --role <backend|frontend|qa>` only to extract each worker's strict file path allowlist for its `brief` (do not open those files in Coordinator).
+     - Spawn `tech-worker` (writes `results/backend.md`), `ui-worker` (writes `results/frontend.md`), and `qa-worker` (runs Verification Matrix + Docker Preview, writes `results/qa.md`) with `workspace:"share"`. Each worker self-loads its own rules, docs, and domain skills.
+     - Once workers finish, Coordinator reads **ONLY** `.speccraft/changes/<slug>/results/*.md`, updates `swarm-dashboard.md`, and compiles the Gate 2 report.
    - **Otherwise**: Execute tasks sequentially in the main agent while respecting `.speccraft/rules/*`.
    - Strictly follow the **Tiered Verification Matrix** and check off `- [x]` in task files.
 3. **Verify & Build Docker Preview**:
@@ -54,13 +56,15 @@ Once the user approves Gate 1 (now or resumed later from `swarm-dashboard.md`), 
      - Build and start containers using `preview.buildCommand` (e.g. `docker compose up -d --build`). If `docker-compose.yml` is missing, inform the user or scaffold one if requested.
      - Verify container status (`docker compose ps`) and healthcheck (`preview.healthcheckUrl`).
      - Record the live **Preview URL(s)** in `swarm-dashboard.md` (if present).
-4. **Sync Modular Living Docs**:
-   - Run Code Mode `drift_check.py` via `run_workflow`.
-   - Sync **User Stories + API/Event Contracts + UI Screens** into each affected module's `docs/modules/<module>/MODULE.md` (and update `docs/modules/README.md`, `docs/product/CAPABILITIES.md`, `docs/architecture/SYSTEM.md` as needed).
-   - Re-run `speccraft validate <slug>` + `speccraft status`.
-5. **HUMAN GATE 2 (STOP & WAIT)**:
-   - Present: **Implementation Summary + Test Results + Live Docker Preview Link(s) (with stop command) + Module Docs Updated + `speccraft status`**.
-   - Let the user test via the Docker Preview link and confirm final sign-off; once confirmed, update `swarm-dashboard.md` to `completed` and run `speccraft archive <slug>`.
+4. **HUMAN GATE 2 (STOP & WAIT)**:
+   - Present: **Implementation Summary + Test Results + Live Docker Preview Link(s) (with stop command) + `speccraft status`**.
+   - Let the user test via the Docker Preview link and confirm final sign-off. If the user requests fixes or adjustments, apply them and re-verify before closing.
+5. **Post-Gate 2 — Sync Modular Living Docs & Archive (Auto-run after Sign-Off)**:
+   - Once the user confirms sign-off at Gate 2, run `speccraft-sync` end-to-end:
+     - Run Code Mode `drift_check.py` via `run_workflow`.
+     - Sync **User Stories + API/Event Contracts + UI Screens** into each affected module's `docs/modules/<module>/MODULE.md` (and update `docs/modules/README.md`, `docs/product/CAPABILITIES.md`, `docs/architecture/SYSTEM.md` as needed).
+     - Re-run `speccraft validate <slug>` + `speccraft status`.
+     - Update `swarm-dashboard.md` to `completed` (if present) and run `speccraft archive <slug>`.
    - If the user is ready to ship to production, offer `/speccraft devops` (`speccraft-devops`) to set up CI/CD, monitoring, SSL, backups, and `docs/ops/RUNBOOK.md`.
 
 ---

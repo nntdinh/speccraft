@@ -5,7 +5,7 @@ description: Run Code Mode drift detection comparing implemented code against Mo
 
 # SpecCraft Sync & Archive
 
-Prevent Living Docs from going stale after implementation, keeping **User Stories & API Contracts grouped by module** under `docs/modules/<module>/MODULE.md`.
+Run after **Human Gate 2** sign-off (or manually via `/speccraft sync <slug>`) to prevent Living Docs from going stale — keeping **User Stories & API Contracts grouped by module** under `docs/modules/<module>/MODULE.md` — and then archive the completed change in one go.
 
 ## Procedure
 1. Run the Code Mode drift detector via `run_workflow`:
@@ -18,4 +18,4 @@ Prevent Living Docs from going stale after implementation, keeping **User Storie
    - **Cross-cutting docs**: Update `docs/product/CAPABILITIES.md`, `docs/architecture/SYSTEM.md`, `docs/architecture/contracts/API.md` (thin index only), `docs/design/DESIGN.md`, `tokens.json`, or add an ADR if triggered.
 4. Run `speccraft validate <slug>` to verify zero broken links or token schema errors.
 5. Update `swarm-dashboard.md` (if present) to `Swarm Status: completed` and `change.yaml` (`swarm.status: "completed"`).
-6. After user sign-off at Human Gate 2, run `speccraft archive <slug>` to mark the change `synced` and move it to `.speccraft/archive/` (which AI agents never read for future active work).
+6. Once Living Docs are synced and validation passes, immediately run `speccraft archive <slug>` to mark the change `synced` and move it to `.speccraft/archive/` (which AI agents never read for future active work).

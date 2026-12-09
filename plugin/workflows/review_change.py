@@ -48,6 +48,7 @@ modules_readme = read_text_safe(docs_root / "modules" / "README.md", 4000)
 constitution_rules = read_text_safe(rules_root / "constitution.md", 4000)
 backend_rules = read_text_safe(rules_root / "backend-architecture.md", 4000)
 frontend_rules = read_text_safe(rules_root / "frontend-architecture.md", 4000)
+design_guideline_rules = read_text_safe(rules_root / "design-guideline.md", 4000)
 
 log(f"Loaded change '{slug}' and living docs context.")
 
@@ -96,12 +97,14 @@ Check: Compliance with constitution.md & backend-architecture.md, Modular Monoli
     (
         "UI/UX Consistency Reviewer",
         f"""Review change '{slug}' from a UI/UX DESIGN angle.
-Check: Compliance with constitution.md & frontend-architecture.md, alignment with DESIGN.md & tokens.json, all 4 UI states (Loading/Empty/Error/Success), user flow completeness, and whether co-located User Stories match the screens.
+Check: Compliance with constitution.md, frontend-architecture.md & design-guideline.md, alignment with DESIGN.md & tokens.json, all 4 UI states (Loading/Empty/Error/Success), user flow completeness, and whether co-located User Stories match the screens.
 
 --- .speccraft/rules/constitution.md ---
 {constitution_rules}
 --- .speccraft/rules/frontend-architecture.md ---
 {frontend_rules}
+--- .speccraft/rules/design-guideline.md ---
+{design_guideline_rules}
 --- docs/design/DESIGN.md ---
 {design_system}
 --- docs/design/tokens.json ---

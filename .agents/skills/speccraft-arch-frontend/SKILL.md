@@ -1,6 +1,6 @@
 ---
 name: speccraft-arch-frontend
-description: Create or update the project's default Frontend System Architecture rules (.speccraft/rules/frontend-architecture.md), automatically read by the Swarm Coordinator, Frontend workers, and QA workers.
+description: Create or update the project's default Frontend System Architecture rules (.speccraft/rules/frontend-architecture.md), automatically read by Frontend workers and QA workers (never loaded by the Thin Swarm Coordinator).
 ---
 
 # SpecCraft Frontend System Architecture Rules
@@ -16,4 +16,4 @@ Define or update the project's default **Frontend System Architecture** standard
    - Capture framework/routing, module folder structure (`src/modules/<module>/...`), state management, data fetching/caching, design token usage, component composition, form validation, and accessibility rules.
    - Update `.speccraft/rules/frontend-architecture.md` concisely (target <= 100 lines) or append via `speccraft rule frontend --add "<rule>"`.
 4. **Confirm Swarm Wiring**:
-   - Every Frontend Swarm worker (`ui-worker`), the Coordinator, the UI/UX Reviewer in `review_change.py`, and `qa-worker` automatically load `.speccraft/rules/frontend-architecture.md`.
+   - Every Frontend Swarm worker (`ui-worker`), the UI/UX Reviewer in `review_change.py`, and `qa-worker` automatically load `.speccraft/rules/frontend-architecture.md` (the Thin Swarm Coordinator intentionally skips it).

@@ -33,31 +33,54 @@ export function buildScopedContext(
     `${changeRel}/proposal.md`,
   ]);
 
-  if (role === "coordinator" || role === "backend" || role === "qa") {
+  if (role === "backend" || role === "qa") {
     allowed.add(`${changeRel}/tech-design.md`);
     allowed.add(`${changeRel}/spec-delta.md`);
   }
-  if (role === "coordinator" || role === "frontend" || role === "qa") {
+  if (role === "frontend" || role === "qa") {
     allowed.add(`${changeRel}/ui-spec.md`);
+    allowed.add(`${changeRel}/spec-delta.md`);
     allowed.add(`${config.docsRoot}/${config.pillars.design}/DESIGN.md`);
     allowed.add(`${config.docsRoot}/${config.pillars.design}/tokens.json`);
   }
 
-  if (existsSync(path.join(changeDir, "swarm-dashboard.md"))) {
+  const hasSwarmDashboard = existsSync(path.join(changeDir, "swarm-dashboard.md"));
+  if (hasSwarmDashboard) {
     allowed.add(`${changeRel}/swarm-dashboard.md`);
   }
 
-  if (role === "backend" && existsSync(path.join(changeDir, "tasks", "backend.md"))) {
-    allowed.add(`${changeRel}/tasks/backend.md`);
-  } else if (
-    role === "frontend" &&
-    existsSync(path.join(changeDir, "tasks", "frontend.md"))
-  ) {
-    allowed.add(`${changeRel}/tasks/frontend.md`);
-  } else if (role === "qa" && existsSync(path.join(changeDir, "tasks", "qa.md"))) {
-    allowed.add(`${changeRel}/tasks/qa.md`);
-  } else if (existsSync(path.join(changeDir, "tasks.md"))) {
-    allowed.add(`${changeRel}/tasks.md`);
+  if (role === "backend") {
+    if (existsSync(path.join(changeDir, "tasks", "backend.md"))) {
+      allowed.add(`${changeRel}/tasks/backend.md`);
+    }
+    if (hasSwarmDashboard) {
+      allowed.add(`${changeRel}/results/backend.md`);
+    }
+  } else if (role === "frontend") {
+    if (existsSync(path.join(changeDir, "tasks", "frontend.md"))) {
+      allowed.add(`${changeRel}/tasks/frontend.md`);
+    }
+    if (hasSwarmDashboard) {
+      allowed.add(`${changeRel}/results/frontend.md`);
+    }
+  } else if (role === "qa") {
+    if (existsSync(path.join(changeDir, "tasks", "qa.md"))) {
+      allowed.add(`${changeRel}/tasks/qa.md`);
+    }
+    if (hasSwarmDashboard) {
+      allowed.add(`${changeRel}/results/backend.md`);
+      allowed.add(`${changeRel}/results/frontend.md`);
+      allowed.add(`${changeRel}/results/qa.md`);
+    }
+  } else {
+    // Thin Coordinator: reads dashboard + worker result files (swarm) or tasks.md (standard/quick)
+    if (hasSwarmDashboard) {
+      allowed.add(`${changeRel}/results/backend.md`);
+      allowed.add(`${changeRel}/results/frontend.md`);
+      allowed.add(`${changeRel}/results/qa.md`);
+    } else if (existsSync(path.join(changeDir, "tasks.md"))) {
+      allowed.add(`${changeRel}/tasks.md`);
+    }
   }
 
   const archiveRel = config.archiveRoot.replaceAll("\\", "/");

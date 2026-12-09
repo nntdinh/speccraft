@@ -60,6 +60,9 @@ describe("SpecCraft End-to-End Lifecycle", () => {
     expect(
       existsSync(path.join(cwd, ".speccraft/rules/frontend-architecture.md"))
     ).toBe(true);
+    expect(
+      existsSync(path.join(cwd, ".speccraft/rules/design-guideline.md"))
+    ).toBe(true);
     expect(existsSync(path.join(cwd, ".speccraft/archive/README.md"))).toBe(
       true
     );
@@ -67,6 +70,11 @@ describe("SpecCraft End-to-End Lifecycle", () => {
     expect(existsSync(path.join(cwd, ".agents/skills/speccraft/SKILL.md"))).toBe(
       true
     );
+    expect(
+      existsSync(
+        path.join(cwd, ".agents/skills/speccraft-design-guideline/SKILL.md")
+      )
+    ).toBe(true);
     expect(existsSync(path.join(cwd, ".agents/workflows/review_change.py"))).toBe(
       true
     );
@@ -140,20 +148,24 @@ describe("SpecCraft End-to-End Lifecycle", () => {
     expect(existsSync(path.join(res.changeDir, "tasks/backend.md"))).toBe(true);
     expect(existsSync(path.join(res.changeDir, "tasks/frontend.md"))).toBe(true);
     expect(existsSync(path.join(res.changeDir, "tasks/qa.md"))).toBe(true);
+    expect(existsSync(path.join(res.changeDir, "results"))).toBe(true);
 
-    // Verify worker shards embed mandatory rule headers
+    // Verify worker shards embed mandatory rule & result headers
     const backendShard = readFileSync(
       path.join(res.changeDir, "tasks/backend.md"),
       "utf8"
     );
     expect(backendShard).toContain("backend-architecture.md");
     expect(backendShard).toContain("constitution.md");
+    expect(backendShard).toContain("results/backend.md");
 
     const frontendShard = readFileSync(
       path.join(res.changeDir, "tasks/frontend.md"),
       "utf8"
     );
     expect(frontendShard).toContain("frontend-architecture.md");
+    expect(frontendShard).toContain("design-guideline.md");
+    expect(frontendShard).toContain("results/frontend.md");
 
     const status = getWorkspaceStatus(cwd);
     expect(status.activeChanges[0].shardedTasks).toBe(true);
@@ -163,7 +175,40 @@ describe("SpecCraft End-to-End Lifecycle", () => {
       "checkout",
       "billing",
     ]);
-    expect(status.activeChanges[0].tasksTotal).toBe(7);
+    expect(status.activeChanges[0].tasksTotal).toBe(10);
+
+    // Verify Thin Coordinator context isolation (no FE/BE rules or design specs)
+    const coordCtx = buildScopedContext(cwd, "rebuild-checkout", "coordinator");
+    expect(coordCtx.allowedFiles).toContain(".speccraft/rules/constitution.md");
+    expect(coordCtx.allowedFiles).not.toContain(
+      ".speccraft/rules/backend-architecture.md"
+    );
+    expect(coordCtx.allowedFiles).not.toContain(
+      ".speccraft/rules/frontend-architecture.md"
+    );
+    expect(coordCtx.allowedFiles).not.toContain(
+      ".speccraft/rules/design-guideline.md"
+    );
+    expect(coordCtx.allowedFiles).not.toContain(
+      ".speccraft/changes/rebuild-checkout/tech-design.md"
+    );
+    expect(coordCtx.allowedFiles).not.toContain(
+      ".speccraft/changes/rebuild-checkout/ui-spec.md"
+    );
+    expect(coordCtx.allowedFiles).not.toContain("docs/design/DESIGN.md");
+    expect(coordCtx.allowedFiles).not.toContain("docs/design/tokens.json");
+    expect(coordCtx.allowedFiles).toContain(
+      ".speccraft/changes/rebuild-checkout/swarm-dashboard.md"
+    );
+    expect(coordCtx.allowedFiles).toContain(
+      ".speccraft/changes/rebuild-checkout/results/backend.md"
+    );
+    expect(coordCtx.allowedFiles).toContain(
+      ".speccraft/changes/rebuild-checkout/results/frontend.md"
+    );
+    expect(coordCtx.allowedFiles).toContain(
+      ".speccraft/changes/rebuild-checkout/results/qa.md"
+    );
 
     // Verify scoped context isolation for workers
     const beCtx = buildScopedContext(cwd, "rebuild-checkout", "backend");
@@ -175,9 +220,29 @@ describe("SpecCraft End-to-End Lifecycle", () => {
       ".speccraft/rules/frontend-architecture.md"
     );
     expect(beCtx.allowedFiles).toContain(
+      ".speccraft/changes/rebuild-checkout/results/backend.md"
+    );
+    expect(beCtx.allowedFiles).toContain(
       ".speccraft/changes/rebuild-checkout/swarm-dashboard.md"
     );
     expect(beCtx.forbiddenGlobs).toContain(".speccraft/archive/**");
+
+    const feCtx = buildScopedContext(cwd, "rebuild-checkout", "frontend");
+    expect(feCtx.allowedFiles).toContain(
+      ".speccraft/rules/frontend-architecture.md"
+    );
+    expect(feCtx.allowedFiles).toContain(
+      ".speccraft/rules/design-guideline.md"
+    );
+    expect(feCtx.allowedFiles).not.toContain(
+      ".speccraft/rules/backend-architecture.md"
+    );
+    expect(feCtx.allowedFiles).toContain(
+      ".speccraft/changes/rebuild-checkout/spec-delta.md"
+    );
+    expect(feCtx.allowedFiles).toContain(
+      ".speccraft/changes/rebuild-checkout/results/frontend.md"
+    );
 
     // Introduce a broken doc reference in change.yaml
     const manifestPath = path.join(res.changeDir, "change.yaml");
@@ -233,17 +298,18 @@ describe("SpecCraft End-to-End Lifecycle", () => {
     expect(existsSync(path.join(cwd, archRes.archivedPath))).toBe(true);
   });
 
-  it("manages general, backend, and frontend project rules and maps them to swarm roles", () => {
+  it("manages general, backend, frontend, and design project rules and maps them to swarm roles", () => {
     const cwd = makeTempDir();
     initProject({ cwd, projectName: "rules-app" });
 
     const rules = listRules(cwd);
-    expect(rules).toHaveLength(3);
+    expect(rules).toHaveLength(4);
     expect(rules.every((r) => r.exists)).toBe(true);
 
     appendRule(cwd, "general", "Use strict TypeScript everywhere.");
     appendRule(cwd, "backend", "Never import another module's Prisma models directly.");
     appendRule(cwd, "frontend", "Use design tokens from docs/design/tokens.json.");
+    appendRule(cwd, "design", "Enforce WCAG AA contrast and 8px spacing rhythm.");
 
     expect(
       readFileSync(path.join(cwd, ".speccraft/rules/constitution.md"), "utf8")
@@ -260,7 +326,16 @@ describe("SpecCraft End-to-End Lifecycle", () => {
         "utf8"
       )
     ).toContain("Use design tokens from docs/design/tokens.json.");
+    expect(
+      readFileSync(
+        path.join(cwd, ".speccraft/rules/design-guideline.md"),
+        "utf8"
+      )
+    ).toContain("Enforce WCAG AA contrast and 8px spacing rhythm.");
 
+    expect(getWorkerRulePaths(cwd, "coordinator")).toEqual([
+      ".speccraft/rules/constitution.md",
+    ]);
     expect(getWorkerRulePaths(cwd, "backend")).toEqual([
       ".speccraft/rules/constitution.md",
       ".speccraft/rules/backend-architecture.md",
@@ -268,6 +343,13 @@ describe("SpecCraft End-to-End Lifecycle", () => {
     expect(getWorkerRulePaths(cwd, "frontend")).toEqual([
       ".speccraft/rules/constitution.md",
       ".speccraft/rules/frontend-architecture.md",
+      ".speccraft/rules/design-guideline.md",
+    ]);
+    expect(getWorkerRulePaths(cwd, "qa")).toEqual([
+      ".speccraft/rules/constitution.md",
+      ".speccraft/rules/backend-architecture.md",
+      ".speccraft/rules/frontend-architecture.md",
+      ".speccraft/rules/design-guideline.md",
     ]);
   });
 });

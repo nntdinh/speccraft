@@ -32,7 +32,7 @@ Use this skill when entering an existing codebase for the first time (or after m
      - `writeDocs`: `true`
    - Never manually read all files in the main conversation; let the isolated parallel workflow agents read only their budgeted slices.
 5. **Apply Observed Rules & Validate**:
-   - Review `extractedRules` returned by `onboard_repo.py` and populate `.speccraft/rules/constitution.md`, `.speccraft/rules/backend-architecture.md`, and `.speccraft/rules/frontend-architecture.md` (using `speccraft rule <scope> --add "<rule>"` or direct edit).
+   - Review `extractedRules` returned by `onboard_repo.py` and populate `.speccraft/rules/constitution.md`, `.speccraft/rules/backend-architecture.md`, `.speccraft/rules/frontend-architecture.md`, and `.speccraft/rules/design-guideline.md` (using `speccraft rule <scope> --add "<rule>"` or direct edit).
    - Run `speccraft validate` to verify Living Docs integrity.
 6. **Report**:
    - Present clickable links to `docs/INDEX.md`, `docs/architecture/SYSTEM.md`, `docs/modules/README.md`, and the updated `.speccraft/rules/*` files, plus note that `.speccraft/repo-map.json` stores the Git commit SHA for future `--incremental` updates.

@@ -21,6 +21,7 @@ import {
 } from "../schemas/change.js";
 import { getConfigPath, getTemplatesDir } from "./paths.js";
 import { exportTargetIntegrations } from "./export-targets.js";
+import { RULE_FILES, type RuleScope } from "./rules.js";
 
 export interface InitOptions {
   cwd: string;
@@ -29,6 +30,8 @@ export interface InitOptions {
   targets?: TargetAgent[];
   webkit?: boolean;
   force?: boolean;
+  ruleOverrides?: Partial<Record<RuleScope, string>>;
+  skipRuleScopes?: RuleScope[];
 }
 
 export interface InitResult {
@@ -161,21 +164,41 @@ export function initProject(opts: InitOptions): InitResult {
   const webkitPresetDir = opts.webkit
     ? path.join(getTemplatesDir(), "presets", "webkit")
     : null;
+  const skipScopes = new Set<RuleScope>(opts.skipRuleScopes ?? []);
+  const overrides = opts.ruleOverrides ?? {};
+  const fileToScope = new Map<string, RuleScope>(
+    (Object.entries(RULE_FILES) as [RuleScope, string][]).map(([s, f]) => [
+      f,
+      s,
+    ])
+  );
+
   if (existsSync(rulesTemplateDir)) {
     const destRulesDir = path.join(cwd, config.rulesRoot);
     mkdirSync(destRulesDir, { recursive: true });
     for (const entry of readdirSync(rulesTemplateDir)) {
+      const scope = fileToScope.get(entry);
+      const destPath = path.join(destRulesDir, entry);
+      const rel = path.relative(cwd, destPath);
+      if (scope && skipScopes.has(scope)) {
+        skippedFiles.push(rel);
+        continue;
+      }
+      if (existsSync(destPath) && !force) {
+        skippedFiles.push(rel);
+        continue;
+      }
+      const overrideContent = scope ? overrides[scope] : undefined;
+      if (overrideContent !== undefined) {
+        writeFileSync(destPath, overrideContent, "utf8");
+        createdFiles.push(rel);
+        continue;
+      }
       const presetPath =
         webkitPresetDir && existsSync(path.join(webkitPresetDir, entry))
           ? path.join(webkitPresetDir, entry)
           : null;
       const srcPath = presetPath ?? path.join(rulesTemplateDir, entry);
-      const destPath = path.join(destRulesDir, entry);
-      const rel = path.relative(cwd, destPath);
-      if (existsSync(destPath) && !force) {
-        skippedFiles.push(rel);
-        continue;
-      }
       const raw = readFileSync(srcPath, "utf8");
       writeFileSync(destPath, renderTemplate(raw, vars), "utf8");
       createdFiles.push(rel);
@@ -325,12 +348,13 @@ export function createChange(opts: NewChangeOptions): NewChangeResult {
 
     const tasksDir = path.join(changeDir, "tasks");
     mkdirSync(tasksDir, { recursive: true });
+    mkdirSync(path.join(changeDir, "results"), { recursive: true });
 
     const rulesBase = config.rulesRoot.replaceAll("\\", "/");
     const shards: Record<string, string> = {
-      "backend.md": `# Backend / Tech Tasks: ${title}\n<!-- owns: src/modules/**, src/api/**, src/core/** -->\n<!-- rules: ${rulesBase}/constitution.md, ${rulesBase}/backend-architecture.md -->\n\n- [ ] [TDD] Write failing unit/contract tests for core logic\n- [ ] Implement backend/module code per \`tech-design.md\` and \`backend-architecture.md\`\n`,
-      "frontend.md": `# Frontend / UI Tasks: ${title}\n<!-- owns: src/ui/**, src/components/** -->\n<!-- rules: ${rulesBase}/constitution.md, ${rulesBase}/frontend-architecture.md -->\n\n- [ ] Implement UI flows & states per \`ui-spec.md\` and \`frontend-architecture.md\`\n- [ ] Verify tokens against \`docs/design/tokens.json\` and run smoke check\n`,
-      "qa.md": `# Verification, Docker Preview & Docs Sync Tasks: ${title}\n<!-- owns: docs/**, tests/** -->\n<!-- rules: ${rulesBase}/constitution.md, ${rulesBase}/backend-architecture.md, ${rulesBase}/frontend-architecture.md -->\n\n- [ ] Run enabled tiers from \`tech-design.md\` Verification Matrix\n- [ ] Build Docker preview (\`${config.preview.buildCommand}\`) and verify healthcheck (\`${config.preview.healthcheckUrl}\`)\n- [ ] Run \`drift_check\` and sync module User Stories & API contracts back into \`docs/modules/\`\n`,
+      "backend.md": `# Backend / Tech Tasks: ${title}\n<!-- owns: src/modules/**, src/api/**, src/core/** -->\n<!-- rules: ${rulesBase}/constitution.md, ${rulesBase}/backend-architecture.md -->\n<!-- result: results/backend.md -->\n\n- [ ] [TDD] Write failing unit/contract tests for core logic\n- [ ] Implement backend/module code per \`tech-design.md\` and \`backend-architecture.md\`\n- [ ] Write concise completion report (<= 40 lines) to \`results/backend.md\`\n`,
+      "frontend.md": `# Frontend / UI Tasks: ${title}\n<!-- owns: src/ui/**, src/components/** -->\n<!-- rules: ${rulesBase}/constitution.md, ${rulesBase}/frontend-architecture.md, ${rulesBase}/design-guideline.md -->\n<!-- result: results/frontend.md -->\n\n- [ ] Implement UI flows & states per \`ui-spec.md\`, \`frontend-architecture.md\`, and \`design-guideline.md\`\n- [ ] Verify tokens against \`docs/design/tokens.json\` and run smoke check\n- [ ] Write concise completion report (<= 40 lines) to \`results/frontend.md\`\n`,
+      "qa.md": `# Verification, Docker Preview & Docs Sync Tasks: ${title}\n<!-- owns: docs/**, tests/** -->\n<!-- rules: ${rulesBase}/constitution.md, ${rulesBase}/backend-architecture.md, ${rulesBase}/frontend-architecture.md, ${rulesBase}/design-guideline.md -->\n<!-- result: results/qa.md -->\n\n- [ ] Run enabled tiers from \`tech-design.md\` Verification Matrix\n- [ ] Build Docker preview (\`${config.preview.buildCommand}\`) and verify healthcheck (\`${config.preview.healthcheckUrl}\`)\n- [ ] Run \`drift_check\` and sync module User Stories & API contracts back into \`docs/modules/\`\n- [ ] Write concise verification & preview report (<= 40 lines) to \`results/qa.md\`\n`,
     };
 
     for (const [name, content] of Object.entries(shards)) {

@@ -1,25 +1,27 @@
 # Swarm Dashboard: {{TITLE}} (`{{ID}}`)
 
-> **Persistent Swarm Tracker:** Saved directly inside `.speccraft/changes/{{ID}}/` so you can pause, inspect progress, or resume implementation in a later session.
-> To resume later: start `/swarm` and run `/speccraft implement {{ID}}` — the coordinator reads this file first and spawns only unfinished workers.
+> **Persistent Swarm Tracker (Thin Coordinator Protocol):** Saved inside `.speccraft/changes/{{ID}}/` so you can pause, inspect progress, or resume in a later session.
+> - **Coordinator** reads ONLY `constitution.md`, `proposal.md`, this dashboard, and `results/*.md` (never FE/BE architecture rules or detailed design specs).
+> - **Workers** self-load their own rules/docs/skills and write a concise report (<= 40 lines) to their assigned `results/<role>.md` upon completion.
+> - To resume later: start `/swarm` and run `/speccraft implement {{ID}}` — the coordinator spawns only unfinished workers.
 
 ## 1. Session Metadata
 - **Change Slug:** `{{ID}}`
 - **Modules Affected:** `{{MODULES}}`
 - **Swarm Status:** `planned` (`planned` | `running` | `paused` | `completed`)
 - **Last Updated:** `{{DATE}}`
-- **Docker Preview URL:** _(filled before Gate 2)_
+- **Docker Preview URL:** _(filled from `results/qa.md` before Gate 2)_
 
 ## 2. Worker Roster & Ownership
 
-| Worker | Shard File | Owned Globs | Mandatory Rules | Status | Notes |
-| --- | --- | --- | --- | --- | --- |
-| `tech-worker` | `tasks/backend.md` | `src/modules/**, src/api/**, src/core/**` | `constitution.md`, `backend-architecture.md` | `pending` | — |
-| `ui-worker` | `tasks/frontend.md` | `src/ui/**, src/components/**` | `constitution.md`, `frontend-architecture.md` | `pending` | — |
-| `qa-worker` | `tasks/qa.md` | `docs/**, tests/**` | `constitution.md`, `backend-architecture.md`, `frontend-architecture.md` | `pending` | — |
+| Worker | Shard File | Result File | Owned Globs | Mandatory Rules | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tech-worker` | `tasks/backend.md` | `results/backend.md` | `src/modules/**, src/api/**, src/core/**` | `constitution.md`, `backend-architecture.md` | `pending` | — |
+| `ui-worker` | `tasks/frontend.md` | `results/frontend.md` | `src/ui/**, src/components/**` | `constitution.md`, `frontend-architecture.md` | `pending` | — |
+| `qa-worker` | `tasks/qa.md` | `results/qa.md` | `docs/**, tests/**` | `constitution.md`, `backend-architecture.md`, `frontend-architecture.md` | `pending` | — |
 
 ## 3. Handoff & Resume Checkpoint
 - **Completed Milestones:** _(none yet)_
 - **Remaining / Deferred Work:** All shards pending Gate 1 approval.
 - **Key Decisions / Blockers:** _(none)_
-- **Next Action on Resume:** Run `speccraft context {{ID}} --role <role>` for each pending worker, spawn with `workspace:"share"`, and continue unchecked `- [ ]` tasks.
+- **Next Action on Resume:** Run `speccraft context {{ID}} --role <role>` to get each pending worker's path allowlist (do not read worker docs in coordinator), spawn with `workspace:"share"`, and aggregate `results/*.md` when done.

@@ -1,6 +1,6 @@
 # Frontend System Architecture Rules — {{PROJECT_NAME}}
 
-> **Mandatory Read:** Swarm Coordinator, Frontend workers (`ui-worker`), and QA workers (`qa-worker`) MUST read this before designing or writing frontend code.
+> **Mandatory Read:** Frontend workers (`ui-worker`) and QA workers (`qa-worker`) MUST read this before designing or writing frontend code. Swarm Coordinator does NOT need to load this file.
 > Edit via `/speccraft-arch-frontend` or `speccraft rule frontend --add "..."`.
 
 ## 1. Modular UI & Design System

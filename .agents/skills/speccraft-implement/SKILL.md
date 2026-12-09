@@ -9,17 +9,17 @@ Execute (or resume) an approved change proposal cleanly with strict context isol
 
 ## Step 1: Load Scoped Context & Check Resume State
 1. Run `speccraft context <slug> --role coordinator` — read ONLY the allowlisted files (never `.speccraft/archive/` or unrelated changes).
-2. Read `.speccraft/changes/<slug>/change.yaml`, `tech-design.md`, `ui-spec.md`, `tasks.md` (or `tasks/*.md`), and `swarm-dashboard.md` (if present).
-3. Update `change.yaml` to `status: "implementing"` (and `swarm.status: "running"` if Swarm).
-4. Choose execution path:
-   - **`quick` or `standard` (single `tasks.md`)**: Read `.speccraft/rules/*` and execute sequentially in the main agent.
-   - **`swarm` (sharded `tasks/*.md` or `swarm-dashboard.md` present)**:
-     - Check `swarm-dashboard.md` to see which workers are `pending` or `paused` (skip already `done` workers when resuming!).
-     - Run `speccraft context <slug> --role <backend|frontend|qa>` and pass each worker's allowlist + mandatory rules in its `brief`:
-       - `tech-worker`: owns `tasks/backend.md`, MUST read `.speccraft/rules/constitution.md` + `.speccraft/rules/backend-architecture.md` + `tech-design.md` + `spec-delta.md`.
-       - `ui-worker`: owns `tasks/frontend.md`, MUST read `.speccraft/rules/constitution.md` + `.speccraft/rules/frontend-architecture.md` + `ui-spec.md` + `docs/design/tokens.json`.
-       - `qa-worker`: owns `tasks/qa.md`, MUST read `.speccraft/rules/constitution.md` + both architecture rules, runs Verification Matrix, Docker Preview, and Living Docs sync.
-     - Keep `owns:` file globs strictly disjoint and update `swarm-dashboard.md` as workers start, pause, or complete.
+2. Update `change.yaml` to `status: "implementing"` (and `swarm.status: "running"` if Swarm).
+3. Choose execution path:
+   - **`quick` or `standard` (single `tasks.md`)**: Read `change.yaml`, `proposal.md`, `tech-design.md`, `ui-spec.md`, `tasks.md`, and `.speccraft/rules/*`, then execute sequentially in the main agent.
+   - **`swarm` (sharded `tasks/*.md` or `swarm-dashboard.md` present) — Thin Coordinator Protocol**:
+     - Coordinator reads **ONLY** `.speccraft/rules/constitution.md`, `change.yaml`, `proposal.md`, and `swarm-dashboard.md` (skip already `done` workers when resuming!). **DO NOT** read `backend-architecture.md`, `frontend-architecture.md`, `tech-design.md`, `ui-spec.md`, `DESIGN.md`, `tokens.json`, `tasks/*.md`, or FE/BE skills in the Coordinator.
+     - Run `speccraft context <slug> --role <backend|frontend|qa>` only to pass each worker's path allowlist + mandatory rules + result output file in its `brief`:
+       - `tech-worker`: owns `tasks/backend.md`, self-loads `constitution.md` + `backend-architecture.md` + `tech-design.md` + `spec-delta.md` + BE skills, writes completion report to `results/backend.md`.
+       - `ui-worker`: owns `tasks/frontend.md`, self-loads `constitution.md` + `frontend-architecture.md` + `ui-spec.md` + `spec-delta.md` + `docs/design/tokens.json` + FE skills, writes completion report to `results/frontend.md`.
+       - `qa-worker`: owns `tasks/qa.md`, self-loads `constitution.md` + both architecture rules + `results/backend.md` + `results/frontend.md`, runs Verification Matrix & Docker Preview, writes completion report to `results/qa.md` (Living Docs sync runs after Gate 2 sign-off via `speccraft-sync`).
+     - Keep `owns:` file globs strictly disjoint. Each worker writes a concise report (<= 40 lines: `Status`, `Summary`, `Files Changed`, `Verification`, `Contract/Handoff Notes`) to its `results/<role>.md`.
+     - When workers finish, Coordinator reads **ONLY** `results/*.md`, updates `swarm-dashboard.md`, and presents the Gate 2 summary to the user.
 
 ## Step 2: Apply the Tiered Verification Matrix
 Follow the enabled tiers in `tech-design.md` (and `change.yaml -> verification`):
@@ -38,4 +38,4 @@ If `verification.dockerPreview` is true and `preview.enabled` is true in `.specc
 ## Step 4: Update Checklists & Dashboard
 - Check off each completed item (`- [x]`) in `tasks.md` (or `tasks/*.md`).
 - If pausing mid-way, update `swarm-dashboard.md` (`Swarm Status: paused`, remaining work, blockers) and `change.yaml` (`swarm.status: "paused"`) so it can be cleanly resumed later.
-- Once all tasks and Docker preview are green, proceed to `speccraft-sync`.
+- Once all implementation tasks and Docker preview are green, stop at **Human Gate 2** for user live testing & sign-off; once approved, proceed to `speccraft-sync` (sync Living Docs + archive).

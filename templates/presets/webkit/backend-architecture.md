@@ -1,6 +1,6 @@
 # Backend System Architecture Rules (WebKit) — {{PROJECT_NAME}}
 
-> **Mandatory Read:** Swarm Coordinator, Backend workers (`tech-worker`), and QA workers (`qa-worker`) MUST read this before designing or writing backend code.
+> **Mandatory Read:** Backend workers (`tech-worker`) and QA workers (`qa-worker`) MUST read this before designing or writing backend code. Swarm Coordinator does NOT need to load this file.
 > Edit via `/speccraft-arch-backend` or `speccraft rule backend --add "..."`.
 
 ## 1. Modular Monolith + Clean Architecture

@@ -12,9 +12,11 @@ import { archiveChange } from "../core/archive.js";
 import {
   appendRule,
   ensureRuleFile,
+  findMissingGuidelineRules,
   listRules,
   type RuleScope,
 } from "../core/rules.js";
+import { promptMissingGuidelines } from "../core/init-prompt.js";
 import { buildScopedContext, type WorkerRole } from "../core/context.js";
 import { scanRepository } from "../core/scanner.js";
 import {
@@ -66,21 +68,44 @@ program
     "Use WebKit preset for backend-architecture.md & frontend-architecture.md",
     false
   )
+  .option(
+    "-y, --yes",
+    "Skip interactive prompts and generate default guideline templates",
+    false
+  )
   .option("--force", "Overwrite existing template files", false)
-  .action((opts) => {
+  .action(async (opts) => {
+    const cwd = process.cwd();
     const rawTargets: string = opts.target;
     const targets: TargetAgent[] =
       rawTargets === "all"
         ? ["antigravity", "claude", "cursor", "codex"]
         : (rawTargets.split(",").map((s) => s.trim()) as TargetAgent[]);
 
+    const missingGuidelines = findMissingGuidelineRules(cwd);
+    let ruleOverrides: Partial<Record<RuleScope, string>> | undefined;
+    let skipRuleScopes: RuleScope[] | undefined;
+
+    if (
+      missingGuidelines.length > 0 &&
+      !opts.yes &&
+      process.stdin.isTTY &&
+      process.stdout.isTTY
+    ) {
+      const prompted = await promptMissingGuidelines(cwd, missingGuidelines);
+      ruleOverrides = prompted.ruleOverrides;
+      skipRuleScopes = prompted.skipRuleScopes;
+    }
+
     const result = initProject({
-      cwd: process.cwd(),
+      cwd,
       projectName: opts.name,
       uiIntegration: opts.ui as UiIntegration,
       targets,
       webkit: Boolean(opts.webkit),
       force: opts.force,
+      ruleOverrides,
+      skipRuleScopes,
     });
 
     console.log(pc.green("✓ SpecCraft initialized!"));
@@ -276,7 +301,7 @@ program
   .command("rule [scope]")
   .alias("constitution")
   .description(
-    "Manage default project rules: general (constitution), backend (system arch), frontend (system arch)"
+    "Manage default project rules: general (constitution), backend (system arch), frontend (system arch), design (design guideline)"
   )
   .option("--add <rule>", "Append a new rule bullet to the chosen scope")
   .option("--list", "List all rule files and their status", false)
@@ -294,14 +319,19 @@ program
         return;
       }
 
-      const validScopes: RuleScope[] = ["general", "backend", "frontend"];
+      const validScopes: RuleScope[] = [
+        "general",
+        "backend",
+        "frontend",
+        "design",
+      ];
       const targets: RuleScope[] =
         scope === "all" ? validScopes : [scope as RuleScope];
 
       for (const s of targets) {
         if (!validScopes.includes(s)) {
           throw new Error(
-            `Invalid rule scope "${scope}". Use: general | backend | frontend | all.`
+            `Invalid rule scope "${scope}". Use: general | backend | frontend | design | all.`
           );
         }
         if (opts.add) {

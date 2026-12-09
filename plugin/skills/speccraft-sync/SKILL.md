@@ -12,6 +12,7 @@ Run after **Human Gate 2** sign-off (or manually via `/speccraft sync <slug>`) t
    - `ScriptPath`: `<repo-or-plugin-path>/plugin/workflows/drift_check.py`
    - `Args`: `{ "slug": "<slug>" }`
    - `Description`: `"Detect Living Docs drift for <slug>"`
+   - **Fallback (Codex / without `run_workflow`)**: Run `git status --short` and `git diff --name-only` (against the base branch or last commit) to list all changed code files, then compare those changes against `docs/modules/<module>/MODULE.md`, `docs/product/CAPABILITIES.md`, `docs/architecture/SYSTEM.md`, and `docs/design/` to identify drifted docs.
 2. Review the exact list of `docs/` files flagged as drifted (`modules/`, `product/`, `architecture/`, `design/`).
 3. Apply concise updates to the Living Docs:
    - **Per-module truth (`docs/modules/<module>/MODULE.md`)**: Group the module's updated **User Stories + Acceptance Criteria**, **HTTP/RPC & Event API Contracts**, and **UI Screen links** inside its `MODULE.md` (create from `docs/modules/_template/MODULE.md` and register in `docs/modules/README.md` if it is a new module).

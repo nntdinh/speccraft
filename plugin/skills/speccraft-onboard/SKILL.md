@@ -31,6 +31,7 @@ Use this skill when entering an existing codebase for the first time (or after m
      - `maxFilesPerModule`: `5`
      - `writeDocs`: `true`
    - Never manually read all files in the main conversation; let the isolated parallel workflow agents read only their budgeted slices.
+   - **Fallback (Codex / without `run_workflow`)**: Read `.speccraft/repo-map.json` (or `.speccraft/repo-map.md`), inspect **only** the budgeted `representativeFiles` (<= 5 files/module) for each approved module (using native subagents if available, or module-by-module sequentially), write `docs/INDEX.md`, `docs/architecture/SYSTEM.md`, `docs/modules/README.md`, and `docs/modules/<module>/MODULE.md`, and extract observed conventions into `.speccraft/rules/*`.
 5. **Apply Observed Rules & Validate**:
    - Review `extractedRules` returned by `onboard_repo.py` and populate `.speccraft/rules/constitution.md`, `.speccraft/rules/backend-architecture.md`, `.speccraft/rules/frontend-architecture.md`, and `.speccraft/rules/design-guideline.md` (using `speccraft rule <scope> --add "<rule>"` or direct edit).
    - Run `speccraft validate` to verify Living Docs integrity.

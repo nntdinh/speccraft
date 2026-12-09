@@ -28,9 +28,9 @@ By default, when the user gives a feature request with `/speccraft <feature>` (o
    - **If inside `/swarm` (Thin Coordinator)**: Do **NOT** read `backend-architecture.md`, `frontend-architecture.md`, `design-guideline.md`, `DESIGN.md`, `tokens.json`, or FE/BE skills in the Coordinator. Delegate `tech-design.md` / `ui-spec.md` drafting to domain subagents if needed, or keep Coordinator strictly at `proposal.md` + `spec-delta.md` + `swarm-dashboard.md` level.
    - **If single-agent (`standard`/`quick`)**: Read `.speccraft/rules/backend-architecture.md`, `.speccraft/rules/frontend-architecture.md`, and `.speccraft/rules/design-guideline.md` as needed for the layers you will edit.
 2. **Read Living Truth (Modular Monolith)**:
-   - Read `docs/INDEX.md`, `docs/modules/README.md`, and affected `docs/modules/<module>/MODULE.md` (or run `plugin/workflows/index_docs.py` via `run_workflow` if `docs/` has >10 files).
+   - Read `docs/INDEX.md`, `docs/modules/README.md`, and affected `docs/modules/<module>/MODULE.md` (if `docs/` has >10 files, run `plugin/workflows/index_docs.py` via `run_workflow`, or if `run_workflow` is unavailable, list filenames under `docs/` and read only affected module docs).
 3. **Scaffold & Author Concise Docs**:
-   - Pick mode automatically: `swarm` (`--shard-tasks`) if inside an active `/swarm` session or large multi-workstream feature; `quick` for tiny fixes; `standard` otherwise.
+   - Pick mode automatically: `swarm` (`--shard-tasks`) if inside an active `/swarm` session (or user explicitly requests parallel multi-workstream execution); `quick` for tiny fixes; `standard` otherwise (default on Codex / single-agent runtimes).
    - Identify affected modular-monolith modules and run `speccraft new <slug> --mode <mode> --modules <m1,m2>`.
    - Fill all artifacts concisely (<= 250 lines/file):
      - `proposal.md` (5-line Executive Summary + decisions)
@@ -42,7 +42,7 @@ By default, when the user gives a feature request with `/speccraft <feature>` (o
    - If `uiIntegration` is `stitch` in `.speccraft/config.yaml`, also run `speccraft-ui-sync`.
 4. **Auto-Validate & Auto-Review**:
    - Update `change.yaml` (`status: "in-review"`), run `speccraft validate <slug>`, and fix any schema/link issues.
-   - Run Code Mode `review_change.py` via `run_workflow` for parallel 4-angle review (which checks compliance against `.speccraft/rules/*`) and fix obvious blockers before presenting.
+   - Run Code Mode `review_change.py` via `run_workflow` for parallel 4-angle review (which checks compliance against `.speccraft/rules/*`) and fix obvious blockers before presenting. If `run_workflow` is unavailable (e.g., Codex), run the 4-angle review directly following `speccraft-review`'s fallback procedure.
 5. **HUMAN GATE 1 (STOP & WAIT)**:
    - Present a crisp review card: **5-line Summary + Modules Affected + links to `tech-design.md`, `ui-spec.md` & `swarm-dashboard.md` + 4-angle Review Verdict + key decisions**.
    - **DO NOT write application code or spawn coding workers until the user approves.**
@@ -56,7 +56,7 @@ Once the user approves Gate 1 (now or resumed later from `swarm-dashboard.md`), 
      - Run `speccraft context <slug> --role <backend|frontend|qa>` only to extract each worker's strict file path allowlist for its `brief` (do not open those files in Coordinator).
      - Spawn `tech-worker` (writes `results/backend.md`), `ui-worker` (writes `results/frontend.md`), and `qa-worker` (runs Verification Matrix + Docker Preview, writes `results/qa.md`) with `workspace:"share"`. Each worker self-loads its own rules, docs, and domain skills.
      - Once workers finish, Coordinator reads **ONLY** `.speccraft/changes/<slug>/results/*.md`, updates `swarm-dashboard.md`, and compiles the Gate 2 report.
-   - **Otherwise**: Execute tasks sequentially in the main agent while respecting `.speccraft/rules/*`.
+   - **Otherwise (or on Codex / when `/swarm` is unavailable)**: Execute tasks sequentially in the main agent (or via native subagents respecting disjoint `owns:` globs) while strictly following `.speccraft/rules/*`.
    - Strictly follow the **Tiered Verification Matrix** and check off `- [x]` in task files.
 3. **Verify & Build Docker Preview**:
    - Run all enabled automated test tiers and verify passing status.
@@ -69,7 +69,7 @@ Once the user approves Gate 1 (now or resumed later from `swarm-dashboard.md`), 
    - Let the user test via the Docker Preview link and confirm final sign-off. If the user requests fixes or adjustments, apply them and re-verify before closing.
 5. **Post-Gate 2 — Sync Modular Living Docs & Archive (Auto-run after Sign-Off)**:
    - Once the user confirms sign-off at Gate 2, run `speccraft-sync` end-to-end:
-     - Run Code Mode `drift_check.py` via `run_workflow`.
+     - Run Code Mode `drift_check.py` via `run_workflow` (or if `run_workflow` is unavailable, run git-diff drift detection directly following `speccraft-sync`'s fallback procedure).
      - Sync **User Stories + API/Event Contracts + UI Screens** into each affected module's `docs/modules/<module>/MODULE.md` (and update `docs/modules/README.md`, `docs/product/CAPABILITIES.md`, `docs/architecture/SYSTEM.md` as needed).
      - Re-run `speccraft validate <slug>` + `speccraft status`.
      - Update `swarm-dashboard.md` to `completed` (if present) and run `speccraft archive <slug>`.

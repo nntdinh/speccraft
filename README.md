@@ -19,8 +19,15 @@ npm install -g @nntdinh/speccraft
 # Install or update the Antigravity plugin (~/.gemini/config/plugins/speccraft)
 speccraft install-plugin
 
+# Install or update for OpenAI Codex (~/.codex/skills + managed ~/.codex/AGENTS.md)
+speccraft install-plugin --target codex
+
+# Install for both Antigravity and Codex
+speccraft install-plugin --target all
+
 # Include WebKit default Backend & Frontend architecture rules for web projects
 speccraft install-plugin --webkit
+speccraft install-plugin --target codex --webkit
 ```
 
 ### Use in a project
@@ -45,11 +52,12 @@ speccraft archive add-user-profile
 speccraft devops --target selfhost
 ```
 
-## Antigravity Plugin
-Run `speccraft install-plugin` (or `npm run install:plugin` from source) to copy `plugin/` into `~/.gemini/config/plugins/speccraft/` and activate:
-- Always-on guardrails (`plugin/rules/AGENTS.md`)
-- Lifecycle Skills (`speccraft`, `speccraft-onboard`, `speccraft-quick`, `speccraft-explore`, `speccraft-propose`, `speccraft-ui-sync`, `speccraft-review`, `speccraft-implement`, `speccraft-sync`, `speccraft-devops`, plus rule skills)
-- Code Mode Python Workflows (`plugin/workflows/review_change.py`, `drift_check.py`, `index_docs.py`, `onboard_repo.py`)
+## Antigravity & Codex Plugins
+- **Antigravity**: Run `speccraft install-plugin` (or `npm run install:plugin` from source) to copy `plugin/` into `~/.gemini/config/plugins/speccraft/` and activate:
+  - Always-on guardrails (`plugin/rules/AGENTS.md`)
+  - Lifecycle Skills (`speccraft`, `speccraft-onboard`, `speccraft-quick`, `speccraft-explore`, `speccraft-propose`, `speccraft-ui-sync`, `speccraft-review`, `speccraft-implement`, `speccraft-sync`, `speccraft-devops`, plus rule skills)
+  - Code Mode Python Workflows (`plugin/workflows/review_change.py`, `drift_check.py`, `index_docs.py`, `onboard_repo.py`)
+- **OpenAI Codex**: Run `speccraft install-plugin --target codex` (respects `CODEX_HOME`, defaults to `~/.codex`) to install all SpecCraft skills into `~/.codex/skills/` and upsert a managed SpecCraft block inside `~/.codex/AGENTS.md` without overwriting your existing rules. For project-level setup, run `speccraft init --target codex`. When `run_workflow` or `/swarm` are unavailable, SpecCraft skills automatically fall back to in-agent / subagent execution.
 
 ## Development
 

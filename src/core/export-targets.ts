@@ -10,6 +10,7 @@ import {
 import path from "node:path";
 import type { TargetAgent } from "../schemas/config.js";
 import { getPluginDir } from "./paths.js";
+import { SPECCRAFT_AGENTS_START, upsertManagedAgentsMd } from "./plugin.js";
 
 function copyDirRecursive(
   srcDir: string,
@@ -74,6 +75,23 @@ export function exportTargetIntegrations(
       created,
       skipped
     );
+  }
+
+  // 1b. Codex project-level AGENTS.md (managed block so existing instructions are preserved)
+  if (targetSet.has("codex") && existsSync(rulesSrc)) {
+    const agentsMdPath = path.join(cwd, "AGENTS.md");
+    const rel = path.relative(cwd, agentsMdPath);
+    const alreadyExists = existsSync(agentsMdPath);
+    const alreadyManaged =
+      alreadyExists &&
+      readFileSync(agentsMdPath, "utf8").includes(SPECCRAFT_AGENTS_START);
+
+    if (alreadyManaged && !force) {
+      skipped.push(rel);
+    } else {
+      upsertManagedAgentsMd(agentsMdPath, readFileSync(rulesSrc, "utf8"));
+      created.push(rel);
+    }
   }
 
   // 2. Claude Code slash commands (.claude/commands/speccraft*.md)

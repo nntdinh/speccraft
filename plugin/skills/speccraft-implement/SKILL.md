@@ -20,6 +20,7 @@ Execute (or resume) an approved change proposal cleanly with strict context isol
        - `qa-worker`: owns `tasks/qa.md`, self-loads `constitution.md` + backend/frontend/design rules + `results/backend.md` + `results/frontend.md`, runs Verification Matrix & Docker Preview, writes completion report to `results/qa.md` (Living Docs sync runs after Gate 2 sign-off via `speccraft-sync`).
      - Keep `owns:` file globs strictly disjoint. Each worker writes a concise report (<= 40 lines: `Status`, `Summary`, `Files Changed`, `Verification`, `Contract/Handoff Notes`) to its `results/<role>.md`.
      - When workers finish, Coordinator reads **ONLY** `results/*.md`, updates `swarm-dashboard.md`, and presents the Gate 2 summary to the user.
+   - **Fallback (Codex / without `/swarm`)**: If `/swarm` is unavailable, execute `tasks.md` (or each shard in `tasks/*.md` in order: backend → frontend → qa) sequentially in the main agent or via native subagents with disjoint `owns:` globs, still enforcing `.speccraft/rules/*`, Tiered Verification, and Docker Preview.
 
 ## Step 2: Apply the Tiered Verification Matrix
 Follow the enabled tiers in `tech-design.md` (and `change.yaml -> verification`):

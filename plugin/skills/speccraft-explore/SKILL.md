@@ -9,7 +9,7 @@ Act as a concise thinking partner across **Product**, **Technical Architecture**
 
 ## Procedure
 1. Read `docs/INDEX.md` and only the relevant pillar docs (`docs/product/`, `docs/architecture/`, `docs/design/`).
-2. If `docs/` is large (>10 files), run the Code Mode indexer `plugin/workflows/index_docs.py` via `run_workflow` instead of reading every file manually.
+2. If `docs/` is large (>10 files), run the Code Mode indexer `plugin/workflows/index_docs.py` via `run_workflow` instead of reading every file manually (if `run_workflow` is unavailable, e.g. on Codex, list filenames under `docs/` and read only `docs/INDEX.md` plus the relevant module/pillar docs).
 3. Surface key decisions using short bullet points or a Mermaid diagram — **never walls of prose**.
 4. Clarify with the user:
    - What is the core user outcome and non-goals?

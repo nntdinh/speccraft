@@ -5,7 +5,7 @@ import { Command } from "commander";
 import pc from "picocolors";
 import { initProject, createChange, loadConfig } from "../core/scaffold.js";
 import { getPackageRoot } from "../core/paths.js";
-import { installPlugin } from "../core/plugin.js";
+import { installPlugin, type PluginTarget } from "../core/plugin.js";
 import { validateWorkspace } from "../core/validator.js";
 import { getWorkspaceStatus } from "../core/status.js";
 import { archiveChange } from "../core/archive.js";
@@ -614,10 +614,17 @@ program
 
 program
   .command("install-plugin")
-  .description("Install or update the SpecCraft Antigravity plugin (~/.gemini/config/plugins/speccraft)")
+  .description(
+    "Install or update the SpecCraft plugin for Antigravity (~/.gemini/config/plugins/speccraft) and/or Codex (~/.codex)"
+  )
+  .option(
+    "--target <agent>",
+    "Target AI agent: antigravity | codex | all",
+    "antigravity"
+  )
   .option(
     "--dest <dir>",
-    "Custom destination directory for the Antigravity plugin"
+    "Custom destination directory for the installed plugin (not allowed with --target all)"
   )
   .option(
     "--webkit",
@@ -626,18 +633,48 @@ program
   )
   .action((opts) => {
     try {
+      const rawTarget = String(opts.target || "antigravity").toLowerCase();
+      if (!["antigravity", "codex", "all"].includes(rawTarget)) {
+        throw new Error(
+          `Invalid target "${opts.target}". Use: antigravity | codex | all.`
+        );
+      }
+
       const result = installPlugin({
+        target: rawTarget as PluginTarget,
         destDir: opts.dest,
         webkit: Boolean(opts.webkit),
       });
 
-      console.log(pc.green(`✓ Installed SpecCraft Antigravity plugin to ${result.destDir}`));
-      console.log(
-        pc.dim(
-          `  Rules included: ${result.includedRules.join(", ")}${result.webkit ? " (webkit)" : ""}`
-        )
-      );
-      console.log(pc.dim("  Start a new Antigravity conversation (or reload window) to load updated skills & rules."));
+      for (const inst of result.installations) {
+        const label = inst.target === "codex" ? "Codex" : "Antigravity";
+        console.log(
+          pc.green(`✓ Installed SpecCraft ${label} plugin to ${inst.destDir}`)
+        );
+        console.log(
+          pc.dim(
+            `  Skills installed: ${inst.skillsInstalled.length} | Rules: ${inst.includedRules.join(", ")}${result.webkit ? " (webkit)" : ""}`
+          )
+        );
+        if (inst.agentsMdPath) {
+          console.log(pc.dim(`  Global rules updated: ${inst.agentsMdPath}`));
+        }
+      }
+
+      if (result.installations.some((i) => i.target === "antigravity")) {
+        console.log(
+          pc.dim(
+            "  Antigravity: Start a new conversation (or reload window) to load updated skills & rules."
+          )
+        );
+      }
+      if (result.installations.some((i) => i.target === "codex")) {
+        console.log(
+          pc.dim(
+            "  Codex: Start a new Codex session to load updated skills ($speccraft) & AGENTS.md rules."
+          )
+        );
+      }
     } catch (err) {
       console.error(pc.red(`✗ ${err instanceof Error ? err.message : String(err)}`));
       process.exitCode = 1;

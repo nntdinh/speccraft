@@ -1,6 +1,6 @@
 {
   "name": "@nntdinh/speccraft",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Unified Spec-Driven Engineering framework covering Product Spec, Technical Architecture, UI/UX Design, and Centralized Living Docs with Swarm & Code Mode support.",
   "author": "Dinh Nguyen <nguyenngocthiendinh@gmail.com>",
   "license": "MIT",

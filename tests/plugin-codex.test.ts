@@ -64,7 +64,9 @@ describe("installPlugin --target codex", () => {
     expect(agentsContent).toContain("SpecCraft Engineering Rules");
     expect(agentsContent).toContain(SPECCRAFT_AGENTS_END);
 
-    // Bundled rules saved under speccraft/rules
+    for (const name of ["engineering-principles.md", "behaviour-guidline.md"]) {
+      expect(existsSync(path.join(codexHome, "speccraft", "rules", name))).toBe(true);
+    }
     expect(existsSync(path.join(codexHome, "speccraft", "rules", "constitution.md"))).toBe(true);
     expect(existsSync(path.join(codexHome, "speccraft", "rules", "backend-architecture.md"))).toBe(false);
   });
@@ -97,6 +99,8 @@ describe("installPlugin --target codex", () => {
     expect(res.includedRules).toEqual([
       "AGENTS.md",
       "constitution.md",
+      "engineering-principles.md",
+      "behaviour-guidline.md",
       "backend-architecture.md",
       "frontend-architecture.md",
     ]);

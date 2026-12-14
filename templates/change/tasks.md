@@ -1,7 +1,8 @@
-# Implementation Tasks: {{TITLE}}
+# Implementation Plan: {{TITLE}}
 
-> For small/medium changes, keep all tasks in this single file.
-> For large `/swarm` changes, you may shard into `tasks/backend.md`, `tasks/frontend.md`, `tasks/qa.md` — keep `owns:` paths disjoint so parallel workers never conflict.
+> Replace the examples with ordered, atomic steps. Remove irrelevant work.
+> Each checkbox needs an action, exact file, prerequisite, verification with expected result and rollback where relevant.
+> Check only after execution and verification.
 
 ## Workstream: Backend / Tech
 <!-- owns: src/api/**, src/core/** -->

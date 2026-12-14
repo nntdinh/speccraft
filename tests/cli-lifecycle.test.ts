@@ -34,7 +34,38 @@ afterEach(() => {
   }
 });
 
+function checkGateOne(changeDir: string, planFile = "tasks.md") {
+  const read = (file: string) => readFileSync(path.join(changeDir, file), "utf8");
+  const proposal = read("proposal.md");
+  const groups = proposal.split(/^### [1-4]\. /m).slice(1);
+  expect(groups.map(group => group.match(/^- \[ \] /gm)?.length)).toEqual([2, 3, 3, 2]);
+  expect(proposal).not.toMatch(/^- \[x\]/im);
+  expect(proposal).toMatch(/Violation[\s\S]*Unverified[\s\S]*Explanation[\s\S]*Proposed fix/);
+  const plan = read(planFile);
+  expect(plan).toContain("Implementation Plan");
+  expect(plan).toMatch(/^- \[ \] /m);
+  expect(plan).not.toMatch(/^- \[x\]/im);
+}
+
 describe("SpecCraft End-to-End Lifecycle", () => {
+  it("exports one shared Gate 1 handoff for every planning entry point", () => {
+    const cwd = makeTempDir();
+    initProject({ cwd, projectName: "review-app", targets: ["codex"] });
+    const skill = (name: string) =>
+      readFileSync(path.join(cwd, ".agents/skills", name, "SKILL.md"), "utf8");
+    for (const name of ["speccraft", "speccraft-quick", "speccraft-propose"]) {
+      expect(skill(name)).toContain("speccraft-review");
+      expect(skill(name)).not.toMatch(/Present a crisp|Quick Confirm/);
+    }
+    const review = skill("speccraft-review");
+    expect(review).toContain("exactly two clickable file links");
+    expect(review).toContain(
+      "### Restate in its own words what it think the user's goals are and what problem they're trying to solve"
+    );
+    expect(review).toMatch(/Violation[\s\S]*Unverified[\s\S]*Explanation[\s\S]*Proposed fix/);
+    expect(review).toContain("omit section 5 when all pass");
+  });
+
   it("runs init -> new (standard) -> validate -> status -> archive", () => {
     const cwd = makeTempDir();
 
@@ -48,7 +79,7 @@ describe("SpecCraft End-to-End Lifecycle", () => {
     expect(existsSync(path.join(cwd, "docs/design/DESIGN.md"))).toBe(true);
     expect(existsSync(path.join(cwd, "docs/architecture/SYSTEM.md"))).toBe(true);
     expect(existsSync(path.join(cwd, "docs/modules/README.md"))).toBe(true);
-    expect(existsSync(path.join(cwd, "docs/modules/_template/MODULE.md"))).toBe(
+    expect(existsSync(path.join(cwd, "templates/module/MODULE.md"))).toBe(
       true
     );
     expect(existsSync(path.join(cwd, ".speccraft/rules/constitution.md"))).toBe(
@@ -93,6 +124,7 @@ describe("SpecCraft End-to-End Lifecycle", () => {
       modules: ["users"],
     });
     expect(changeRes.manifest.mode).toBe("standard");
+    checkGateOne(changeRes.changeDir);
     expect(changeRes.manifest.modulesAffected).toEqual(["users"]);
     expect(changeRes.manifest.verification.dockerPreview).toBe(true);
     expect(existsSync(path.join(changeRes.changeDir, "ui-spec.md"))).toBe(true);
@@ -146,6 +178,7 @@ describe("SpecCraft End-to-End Lifecycle", () => {
       true
     );
     expect(existsSync(path.join(res.changeDir, "tasks/backend.md"))).toBe(true);
+    checkGateOne(res.changeDir, "swarm-dashboard.md");
     expect(existsSync(path.join(res.changeDir, "tasks/frontend.md"))).toBe(true);
     expect(existsSync(path.join(res.changeDir, "tasks/qa.md"))).toBe(true);
     expect(existsSync(path.join(res.changeDir, "results"))).toBe(true);
@@ -157,6 +190,8 @@ describe("SpecCraft End-to-End Lifecycle", () => {
     );
     expect(backendShard).toContain("backend-architecture.md");
     expect(backendShard).toContain("constitution.md");
+    expect(backendShard).toContain("engineering-principles.md");
+    expect(backendShard).toContain("behaviour-guidline.md");
     expect(backendShard).toContain("results/backend.md");
 
     const frontendShard = readFileSync(
@@ -273,6 +308,7 @@ describe("SpecCraft End-to-End Lifecycle", () => {
     expect(existsSync(path.join(res.changeDir, "proposal.md"))).toBe(true);
     expect(existsSync(path.join(res.changeDir, "tasks.md"))).toBe(true);
     expect(existsSync(path.join(res.changeDir, "tech-design.md"))).toBe(false);
+    checkGateOne(res.changeDir);
     expect(existsSync(path.join(res.changeDir, "ui-spec.md"))).toBe(false);
 
     const proposalText = readFileSync(
@@ -303,7 +339,7 @@ describe("SpecCraft End-to-End Lifecycle", () => {
     initProject({ cwd, projectName: "rules-app" });
 
     const rules = listRules(cwd);
-    expect(rules).toHaveLength(4);
+    expect(rules).toHaveLength(6);
     expect(rules.every((r) => r.exists)).toBe(true);
 
     appendRule(cwd, "general", "Use strict TypeScript everywhere.");
@@ -338,15 +374,21 @@ describe("SpecCraft End-to-End Lifecycle", () => {
     ]);
     expect(getWorkerRulePaths(cwd, "backend")).toEqual([
       ".speccraft/rules/constitution.md",
+      ".speccraft/rules/engineering-principles.md",
+      ".speccraft/rules/behaviour-guidline.md",
       ".speccraft/rules/backend-architecture.md",
     ]);
     expect(getWorkerRulePaths(cwd, "frontend")).toEqual([
       ".speccraft/rules/constitution.md",
+      ".speccraft/rules/engineering-principles.md",
+      ".speccraft/rules/behaviour-guidline.md",
       ".speccraft/rules/frontend-architecture.md",
       ".speccraft/rules/design-guideline.md",
     ]);
     expect(getWorkerRulePaths(cwd, "qa")).toEqual([
       ".speccraft/rules/constitution.md",
+      ".speccraft/rules/engineering-principles.md",
+      ".speccraft/rules/behaviour-guidline.md",
       ".speccraft/rules/backend-architecture.md",
       ".speccraft/rules/frontend-architecture.md",
       ".speccraft/rules/design-guideline.md",

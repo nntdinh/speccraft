@@ -1,0 +1,75 @@
+name: Verify and release
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Run checks or prepare a version bump
+        type: choice
+        options: [check, patch, minor, major]
+        default: check
+        required: true
+      apply:
+        description: Commit, tag and push this release to the default branch
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - run: npm run check:workflows
+      - run: node --test tests/delivery-integration/packed.mjs
+      - run: node scripts/git-flow.mjs check
+      - name: Verify reference catalog
+        run: |
+          if test -f .speccraft/component-ref/all-components.html; then
+            node dist/cli/index.js component build
+            node dist/cli/index.js component check
+          fi
+      - name: Preview release
+        if: github.event_name == 'workflow_dispatch' && inputs.scenario != 'check'
+        env:
+          BUMP: ${{ inputs.scenario }}
+        run: node scripts/git-flow.mjs release "$BUMP"
+
+  release:
+    needs: verify
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      inputs.scenario != 'check' && inputs.apply
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Release the verified commit
+        env:
+          BUMP: ${{ inputs.scenario }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/git-flow.mjs release "$BUMP" --apply --branch "$GITHUB_REF_NAME" --remote origin

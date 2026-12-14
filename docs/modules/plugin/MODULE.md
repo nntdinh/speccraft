@@ -3,6 +3,17 @@
 ## Executive Summary
 The `plugin` module implements SpecCraft's Code-Mode Python orchestration workflows for automated documentation and spec quality gates. It runs deterministic Python preprocessing (file discovery, character-budgeted reads, and `git diff` filtering) before fanning out schema-constrained `agent()` calls via `await parallel(...)`. Its four workflows cover token-efficient brownfield onboarding, 4-angle change review, code-to-docs drift detection, and compact living-docs indexing. Heavy reasoning steps use `"inherit"`, while parallel map workers default to `"flash"` or `"flash_lite"`.
 
+## User stories and acceptance criteria
+
+| User goal | Skill and handoff | Observable result |
+| --- | --- | --- |
+| Maintain an app-specific [reference screen](../../design/DESIGN.md) | [speccraft-component-ref](../../../plugin/skills/speccraft-component-ref/SKILL.md) reads the design guideline, tokens, design docs and actual UI usage | The catalog keeps custom entries. Only entries with usage evidence appear in the two-column guideline table |
+| Reuse a component | Look up the exact tag and invoke [the single-tag reader](../cli/MODULE.md) | The agent receives only the requested HTML/CSS. A stale index prompts a rebuild |
+| Prepare Git delivery | [speccraft-devops](../../../plugin/skills/speccraft-devops/SKILL.md) uses `speccraft devops --init-git-scripts` | Existing scripts are preserved. Separate check, commit-push and release scenarios are available |
+| Document a new module | [speccraft-sync](../../../plugin/skills/speccraft-sync/SKILL.md) starts from `templates/module/MODULE.md` | The completed file lives in the module directory and is listed in [the registry](../README.md) |
+
+Component maintenance uses `speccraft component sync`, then `build` and `check`. Review conflicts before replacing custom examples. The CLI initializes the source and reader, and the skill guides app-specific edits.
+
 ## Primary Workflow: Map-Reduce & Parallel Verification
 
 ```mermaid
@@ -44,3 +55,7 @@ flowchart TD
 | `plugin/workflows/review_change.py` | Loads `.speccraft/changes/<slug>/` artifacts, `docs/`, and `.speccraft/rules/`, then runs 4 parallel reviewers (Product Spec, Tech Architecture, UI/UX Consistency, Execution & Tasks) and prints an aggregated Go/No-Go report. |
 | `plugin/workflows/drift_check.py` | Runs `git diff --stat` and a filtered `git diff` (excluding `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, and `dist/*`) against `baseRef`, checks `docs/{modules,product,architecture,design}/` in parallel, and prints suggested doc patches prior to `speccraft archive`. |
 | `plugin/workflows/index_docs.py` | Recursively collects `.md`, `.json`, and `.yaml` files under `docsRoot` and summarizes each in parallel using `flash_lite` into a compact living-docs map. |
+
+## Rule bundles and access
+
+Codex and Antigravity installations include AGENTS instructions, the constitution, `engineering-principles.md` and `behaviour-guidline.md`. With `--webkit` the bundle adds the .NET and Angular architecture files. Single agents and workers read the available common rules. Backend and frontend workers keep their own architecture scopes, frontend also reads design guidance, and QA reads both architectures and design guidance. The coordinator loads only the constitution from the rules directory.

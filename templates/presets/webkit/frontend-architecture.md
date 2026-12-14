@@ -1,31 +1,113 @@
-# Frontend System Architecture Rules (WebKit) — {{PROJECT_NAME}}
+# Frontend Architecture (Angular)
 
-> **Mandatory Read:** Frontend workers (`ui-worker`) and QA workers (`qa-worker`) MUST read this before designing or writing frontend code. Swarm Coordinator does NOT need to load this file.
-> Edit via `/speccraft-arch-frontend` or `speccraft rule frontend --add "..."`.
+Feature-first + Vertical Slice + one-way data flow.
+One application by default. Follow installed Angular version. No framework upgrades or new libraries without approval.
 
-## 1. Modular Frontend Structure
-- Mirror domain modules: `src/modules/<module>/{pages,components,hooks,services,types}` with shared primitives in `src/shared/{components,hooks,http,styles}`.
-- Cross-module imports MUST go through a module's public barrel (`index.ts`) — never import another module's internal components or private state.
+## Structure
+```text
+frontend/
+├── src/
+│   ├── app/
+│   │   ├── app.ts
+│   │   ├── app.config.ts           # Global providers
+│   │   ├── app.routes.ts           # Root routes
+│   │   ├── layouts/                # Shell, navigation
+│   │   ├── core/                   # App-wide technical services
+│   │   │   ├── auth/
+│   │   │   ├── http/
+│   │   │   ├── config/
+│   │   │   ├── errors/
+│   │   │   ├── telemetry/
+│   │   │   ├── preferences/       # Single reactive preference store
+│   │   │   ├── theme/
+│   │   │   ├── i18n/
+│   │   │   └── localization/      # Locale, timezone formatting
+│   │   ├── features/{feature}/     # e.g. orders
+│   │   │   ├── {feature}.routes.ts
+│   │   │   ├── {use-case}/         # e.g. order-list
+│   │   │   │   ├── {use-case}.ts
+│   │   │   │   ├── {use-case}.html
+│   │   │   │   ├── {use-case}.scss
+│   │   │   │   ├── {use-case}.spec.ts
+│   │   │   │   └── {use-case}.store.ts # Optional local state
+│   │   │   ├── ui/                 # Feature-shared UI
+│   │   │   ├── data-access/        # API, DTOs, mappers
+│   │   │   ├── state/              # Feature-shared state
+│   │   │   ├── models/
+│   │   │   ├── utils/
+│   │   │   ├── i18n/               # Scoped translation catalogs
+│   │   │   └── public-api.ts       # Cross-feature exports if needed
+│   │   └── shared/                # Business-free reusable code
+│   │       ├── ui/
+│   │       ├── directives/
+│   │       ├── pipes/
+│   │       ├── utils/
+│   │       └── types/
+│   ├── styles/
+│   │   ├── tokens/                # Primitive and semantic tokens
+│   │   ├── themes/                # Light, dark, custom
+│   │   ├── base/
+│   │   └── styles.scss
+│   └── main.ts
+├── public/i18n/common/             # Shared translations
+└── e2e/
+```
+Create only needed folders. Keep slice-specific code in the slice; promote only real reuse.
 
-## 2. Smart & Dumb (Container / Presentational) Components
-- **Smart (Container / Page) Components:** Handle data fetching, store/hook wiring, routing, and side effects; pass plain data + callbacks down and keep markup thin.
-- **Dumb (Presentational) Components:** Pure UI driven strictly by props/events; NO direct API calls, NO global store coupling — easy to reuse and test.
-- Keep each component focused on one UI responsibility; split large views into smaller sub-components and custom hooks.
+## Boundaries (MUST)
+- App/layouts -> Features, Core, Shared.
+- Features -> Core, Shared; other features via explicit public API only.
+- Core -> Shared. Never import Features.
+- Shared -> no Core, Features, or App imports.
+- Page -> State/Data-access -> API. State never imports UI.
+- Reusable UI receives inputs, emits intent. No direct API calls or hidden store coupling.
+- No cycles, global event bus, or deep barrel chains. Enforce imports with lint/workspace rules.
 
-## 3. Separation of Markup, Styling & Logic
-- **Separate Stylesheets:** Write CSS/SCSS in dedicated files (e.g., `Component.module.css` / `Component.scss` / `Component.css`) instead of inline `style={{...}}` blocks or mixing large styles into logic files.
-- **Separate Logic from Markup:** Extract non-trivial state, effects, and data transforms into custom hooks / view-models (or separate `.html` / `.scss` / `.ts` files in template-based frameworks) so templates/JSX stay clean and declarative.
-- Consume design tokens from `docs/design/tokens.json` and `docs/design/DESIGN.md` — avoid hardcoded magic colors or spacing.
+## Components & Routing
+- Prefer standalone, functional APIs, OnPush, modern control flow where supported. Match existing naming.
+- Pages coordinate UI and actions. Extract cohesive components, not arbitrary fragments.
+- Typed inputs/outputs, immutable updates, stable list keys, simple templates.
+- Lazy-load secondary routes. Avoid nested loading waterfalls.
+- Resource IDs in route params; shareable filters/sort/page in query params.
+- Guards are UX, not security. Backend authorizes.
 
-## 4. Centralized HTTP Client & Interceptors
-- Route ALL API calls through a single shared HTTP client (`src/shared/http/client`) — never scatter raw `fetch`/`axios` calls in components.
-- **Request Interceptor:** Auto-attach auth token (`Authorization`), locale, and correlation `X-Trace-Id` / `X-Request-Id` header.
-- **Response / Error Interceptor:** Normalize API errors into a standard typed error, handle `401` token refresh or logout centrally, and surface global notifications for `5xx`/network failures (exposing `traceId` for debugging).
+## State & API
+- Flow: user action -> page/store -> API -> state -> UI.
+- Local state: signals. Derived: computed. No effects for derived state.
+- Shared feature state: scoped service/store. Global only for app-wide needs.
+- RxJS for async streams and cancellation. Use supported signal interop.
+- No NgRx, Nx, facade, or global store by default.
+- Typed HttpClient. Interceptors handle transport/auth/correlation. Feature handles business errors.
+- Keep server data authoritative. Avoid duplicate stores. Define cache refresh/invalidation.
+- Handle loading, empty, success, error. Cancel stale reads; prevent duplicate submits.
+- Separate API/UI models only when needed. Respect generated API types.
+- Never blindly retry non-idempotent writes.
 
-## 5. UI States, Data Caching & Accessibility
-- Every data-driven screen MUST handle all 4 states: `Loading`, `Empty`, `Error` (with retry), `Success`.
-- Keep API client types aligned with `docs/modules/<module>/MODULE.md`; prefer server-state caching over duplicating remote data in global stores.
-- Ensure semantic HTML, keyboard navigation, and accessible labels on interactive controls.
+## Forms, UI & Security
+- Typed reactive forms or supported stable API. Keep validation/submit near slice.
+- Reuse design system. Scoped styles. Accessible labels, focus, keyboard, responsive UI.
+- Client validation is UX; backend is authoritative.
+- No frontend secrets, sensitive logs, unsafe HTML, or sanitization bypass.
+- Follow backend auth/storage/refresh contract. Coordinate CSRF for cookies.
+- SSR: guard browser APIs; no cross-request user state or hydration mismatch.
 
-## 6. Custom Frontend Rules
-- (Add stack-specific rules below: framework, routing, state library, styling, component library, etc.)
+## Preferences, Theme, i18n, Timezone
+- One reactive preference store: theme, language, locale, IANA timezone. Independent values.
+- Defaults: account -> local persistence -> browser/OS -> app default, where applicable. Sync profile. No duplicate service state.
+- Theme: light/dark/system. Semantic CSS variables, not hardcoded theme colors. Apply at root and overlays; honor system changes. Avoid initial flash. Use supported UI-library theme APIs.
+- i18n: keep existing library. Prefer Transloco for new runtime-switching apps with approval.
+- Lazy-load namespaced feature catalogs; common strings once. Publish HTTP catalogs as build assets.
+- Translate all visible text, labels, validation, errors. Use parameters/plurals, not concatenation. Map backend error codes to keys.
+- Fallback language, missing-key checks, document lang/dir. Logical CSS for RTL when supported.
+- Format dates/numbers/currencies with Intl and selected locale. Pass IANA timezone explicitly. No fixed offsets for DST zones. Currency formatting is not conversion.
+- Instants: ISO 8601 UTC or explicit offset. Date-only: YYYY-MM-DD, never timezone-convert.
+- Local appointments: local date/time + intended IANA zone, or resolved instant per API contract. Handle DST gaps/overlaps. No implicit browser-local parsing.
+- Business-day filters use designated business timezone, not implicit UTC.
+- Preference changes update UI reactively. Shared UI uses CSS tokens, explicit locale inputs, or generic formatting helpers; no Core imports.
+
+## Quality
+- Co-locate tests. Cover UI behavior, state, forms, API contracts, failures, critical E2E flows.
+- Test theme switching, translation fallback/coverage, locale changes, midnight, DST, date-only round trips.
+- Strict TypeScript. No unjustified any/casts. Run relevant lint, types, tests, build.
+- Measure before optimizing. Watch bundles and lazy-route boundaries.
+- Start with target route/slice, state, data-access, tests. Follow engineering-principles.md.

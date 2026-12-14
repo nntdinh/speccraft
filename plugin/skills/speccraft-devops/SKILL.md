@@ -56,6 +56,16 @@ Keep generated files organized and tailored to the detected stack/database:
 - Living Docs: `docs/ops/RUNBOOK.md` (scaffold via `speccraft devops --init-runbook` then customize with exact commands/URLs; ensure `docs/INDEX.md` links to `docs/ops/RUNBOOK.md`).
 - Security hygiene: NEVER commit real secrets, tokens, or private keys — always use placeholders (`CHANGE_ME`) and environment variables.
 
+#### Git scenarios when CI/CD is selected
+
+1. Run `speccraft devops --init-git-scripts --json`. Keep customized scripts. Record whether the script was created and whether the pipeline actually calls it.
+2. Run `node scripts/git-flow.mjs check` in CI. Use a full checkout including tags. Run build and enabled tests first. For component catalogs, rebuild the local byte index and run `speccraft component check`.
+3. Preview one scenario from the repository root. Replace main and origin with the checked-out branch and configured remote.
+   - Selected generated files → `node scripts/git-flow.mjs commit-push --branch main --remote origin --message "Refresh catalog" -- templates/component-ref/all-components.html`.
+   - Stable npm release → `node scripts/git-flow.mjs release patch --branch main --remote origin`. Use minor or major as required. Verify npm version hooks and lockfile changes in an isolated clone.
+4. Require explicit authorization before applying. Restrict write credentials to manual jobs on the default branch, serialize releases by branch and prevent bot pushes from triggering a release. Add `--apply` before the file separator only in the authorized job. The remote branch must already point to HEAD.
+5. Test against a temporary bare repository. On push failure inspect the reported local commit, tag and remote refs and retry only the verified refspecs. Never repeat the version bump automatically.
+
 ### 4. Validate & Sync
 - Fix any pre-flight warnings relevant to the selected modules.
 - Validate generated configs where tooling is available (e.g., `docker compose -f docker-compose.prod.yml config`, YAML parse check, shell script syntax check).

@@ -1,0 +1,21 @@
+# Prepare the isolated fixture with npm run build and node tests/delivery-ui/prepare.mjs.
+services:
+  component-ref:
+    build: ./tests/delivery-ui
+    read_only: true
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - type: bind
+        source: ./tests/delivery-ui/dist/index.html
+        target: /preview/index.html
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>r.text()).then(s=>process.exit(s.includes('button-primary') ? 0 : 1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_interval: 2s
+      start_period: 5s

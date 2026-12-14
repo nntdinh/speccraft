@@ -52,6 +52,17 @@ speccraft archive add-user-profile
 speccraft devops --target selfhost
 ```
 
+## Project rules
+
+Both `init` and `install-plugin` include `constitution.md`, `engineering-principles.md` and `behaviour-guidline.md`. The spelling of the last filename is intentional. Single agents and workers read the two common files when present. The swarm coordinator reads only the constitution among project rules.
+
+| Command | Default architecture | With `--webkit` |
+|---|---|---|
+| `speccraft init` | Generic backend and frontend templates | .NET backend and Angular frontend |
+| `speccraft install-plugin` for Codex or Antigravity | No bundled architecture presets | Add both .NET and Angular presets |
+
+Re-running `init` preserves customized rules unless you pass `--force`. See [CLI rule scopes](docs/modules/cli/MODULE.md).
+
 ## Antigravity & Codex Plugins
 - **Antigravity**: Run `speccraft install-plugin` (or `npm run install:plugin` from source) to copy `plugin/` into `~/.gemini/config/plugins/speccraft/` and activate:
   - Always-on guardrails (`plugin/rules/AGENTS.md`)

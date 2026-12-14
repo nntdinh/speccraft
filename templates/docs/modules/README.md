@@ -6,7 +6,8 @@
 
 | Module | Bounded Context / Responsibility | Living Doc | Source Paths | Status |
 | --- | --- | --- | --- | --- |
-| `_template` | Copy this folder when adding a new domain module | [MODULE.md](./_template/MODULE.md) | `src/modules/<name>/**` | Template |
+
+Create a module from [MODULE.md](../../templates/module/MODULE.md).
 
 ## Cross-Module Rules
 - Modules communicate only via their **Public Contracts / Events** documented in their `MODULE.md`.

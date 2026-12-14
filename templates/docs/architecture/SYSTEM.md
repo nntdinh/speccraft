@@ -12,7 +12,7 @@ flowchart LR
 
 | Layer | Technology | Rationale / ADR |
 | --- | --- | --- |
-| Frontend | {{TODO}} | [ADR-0001](./adr/0001-template.md) |
+| Frontend | {{TODO}} | [ADR template](../../templates/adr/0001-template.md) |
 | Backend | {{TODO}} | — |
 | Data | {{TODO}} | — |
 

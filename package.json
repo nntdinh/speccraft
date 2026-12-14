@@ -48,6 +48,7 @@
     "install:plugin": "node -e \"const fs=require('fs'),os=require('os'),p=require('path');const d=p.join(os.homedir(),'.gemini','config','plugins','speccraft');fs.rmSync(d,{recursive:true,force:true});fs.cpSync('plugin',d,{recursive:true});console.log('Installed plugin to',d)\""
   },
   "dependencies": {
+    "@nntdinh/speccraft": "^0.1.3",
     "commander": "^13.1.0",
     "picocolors": "^1.1.1",
     "yaml": "^2.7.0",

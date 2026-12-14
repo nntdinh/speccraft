@@ -1,31 +1,113 @@
-# Backend System Architecture Rules (WebKit) — {{PROJECT_NAME}}
+# Backend Architecture (.NET)
 
-> **Mandatory Read:** Backend workers (`tech-worker`) and QA workers (`qa-worker`) MUST read this before designing or writing backend code. Swarm Coordinator does NOT need to load this file.
-> Edit via `/speccraft-arch-backend` or `speccraft rule backend --add "..."`.
+Modular Monolith + Vertical Slice + pragmatic DDD.
+One deployable backend. No microservices. Create folders only when needed.
 
-## 1. Modular Monolith + Clean Architecture
-- Organize backend code by domain module: `src/modules/<module>/{api,application,domain,infra}` (cross-cutting concerns live in `src/shared/`).
-- **Strict Inward Dependency Rule:**
-  - `domain/` — Entities, value objects, domain errors, repository interfaces (zero framework/ORM imports).
-  - `application/` — Use cases / services, DTOs, ports (depends only on `domain/`).
-  - `infra/` — DB/ORM repositories, external API clients, queues (implements `domain/` & `application/` interfaces).
-  - `api/` — Thin controllers/routes, input validation, response mappers (zero business logic).
-- **Module Isolation:** Cross-module calls MUST go through a module's public facade/service or domain events — never import another module's `infra/` or query its DB tables directly.
+## Structure
+```text
+Backend/
+├── src/
+│   ├── Host/                         # Startup, DI, HTTP pipeline
+│   │   ├── Bootstrap/
+│   │   ├── Middleware/
+│   │   ├── Configuration/
+│   │   ├── Extensions/
+│   │   └── Program.cs
+│   ├── Modules/{Module}/             # Business capability, e.g. Orders
+│   │   ├── {Module}.Contracts/       # Public module API
+│   │   │   ├── I{Module}Module.cs
+│   │   │   ├── Models/              # Public DTOs
+│   │   │   └── Events/              # Integration events
+│   │   ├── {Module}.Core/            # Business and use case logic
+│   │   │   ├── Features/{UseCase}/   # e.g. CancelOrder
+│   │   │   │   ├── Endpoint.cs
+│   │   │   │   ├── Command.cs | Query.cs
+│   │   │   │   ├── Handler.cs
+│   │   │   │   ├── Validator.cs
+│   │   │   │   └── Response.cs
+│   │   │   ├── Domain/
+│   │   │   │   ├── Aggregates/      # Roots and owned entities
+│   │   │   │   ├── ValueObjects/
+│   │   │   │   ├── Events/          # Internal domain events
+│   │   │   │   ├── Services/
+│   │   │   │   ├── Policies/
+│   │   │   │   └── Errors/
+│   │   │   └── Abstractions/        # Ports owned by consumers
+│   │   │       ├── Persistence/
+│   │   │       ├── Services/
+│   │   │       └── Messaging/
+│   │   └── {Module}.Infrastructure/
+│   │       ├── Persistence/
+│   │       │   ├── {Module}DbContext.cs
+│   │       │   ├── Configurations/
+│   │       │   ├── Repositories/
+│   │       │   ├── ReadStores/
+│   │       │   └── Migrations/
+│   │       ├── Messaging/          # Outbox, inbox when needed
+│   │       ├── Caching/
+│   │       ├── BackgroundJobs/
+│   │       ├── Integrations/
+│   │       ├── Configuration/
+│   │       └── {Module}Module.cs    # Module registration
+│   ├── BuildingBlocks/              # Shared technical code
+│   │   ├── Domain/
+│   │   ├── Application/
+│   │   ├── Messaging/
+│   │   ├── Persistence/
+│   │   ├── Caching/
+│   │   ├── Security/
+│   │   ├── Observability/
+│   │   └── Web/
+│   └── Integrations/                # Shared external adapters
+├── tests/
+│   ├── Architecture/
+│   ├── Unit/{Module}/
+│   ├── Integration/{Module}/
+│   ├── EndToEnd/
+│   └── Shared/
+├── docs/ADRs/
+├── deploy/
+├── scripts/
+├── Directory.Build.props
+├── Directory.Packages.props
+└── Backend.sln
+```
 
-## 2. Centralized Error Handling & API Contracts
-- **Global Error Middleware:** Catch all errors in one middleware; map typed domain/app errors (`ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`) to consistent HTTP status codes and JSON shape: `{ code, message, traceId, details? }`.
-- Never leak stack traces or raw DB errors to clients; log full error + stack internally with `traceId`.
-- Validate all external inputs at the `api/` boundary (e.g., Zod / DTO schema) and keep DB migrations reversible.
+## Boundaries (MUST)
+- Host -> Infrastructure -> Core -> Contracts. Host may compose Core endpoints.
+- Core never imports Infrastructure, Host, or concrete providers.
+- Domain never imports Features, HTTP, ORM, or technical ports.
+- Features use Domain, Abstractions, and Contracts.
+- Other modules use public Contracts only. No private entities, handlers, or DbContexts.
+- Contracts expose immutable DTOs, interfaces, events. No internal models.
+- BuildingBlocks and shared Integrations never depend on business modules.
+- No cycles. Enforce with project references, internal visibility, architecture tests.
+- Default: three assemblies per module. Small modules may merge Core and Infrastructure; keep logical boundaries. Split Presentation if strict framework isolation is needed.
 
-## 3. Traceability (`traceId`) & Structured Logging
-- **End-to-End `traceId`:** Entry middleware reads `X-Trace-Id` / `X-Request-Id` (or generates a UUID), stores it in request context (e.g., `AsyncLocalStorage` / Context), propagates it to logs + downstream HTTP/queue calls, and returns it in response headers and error payloads.
-- **Log What Matters (Structured JSON):** Log request start/end (method, path, status, durationMs), auth/RBAC denials, external service failures, and critical business transitions (e.g., payments, state changes). Avoid noisy logs inside loops.
-- **No Sensitive Data in Logs:** Mask or omit passwords, tokens, API keys, and PII.
+## Features & Layers
+- Host: startup, module registration, middleware, auth, health, observability. No business logic.
+- Endpoint: bind input, transport auth, call use case, map HTTP response. HTTP types stay out of handlers/domain.
+- Validator: input constraints. Handler: use case, access checks, transaction orchestration.
+- Domain: business rules and valid state changes. Use rich models only for complex behavior.
+- Command writes. Query reads. Query may use read projections. No separate DB or mediator required.
+- Keep DTOs, mapping, validation, and handlers near their feature. Group small types if clearer.
+- Do not chain unrelated handlers. Extract real shared behavior into Domain or application code.
+- Abstractions: only needed ports. Keep feature-local ports local. No generic ORM wrappers by default.
+- Infrastructure: implement ports, persistence, cache, messaging, adapters. Jobs call use cases, not duplicated business logic.
+- BuildingBlocks: business-free primitives. Keep pure abstractions separate from framework code.
+- Shared integrations: reuse external adapters. Keep business-specific adapters inside modules.
 
-## 4. Reliability & Security
-- Enforce AuthN/AuthZ in middleware/guards before entering `application/` use cases.
-- Wrap multi-write domain operations in DB transactions and set explicit timeouts on external HTTP calls.
-- Document every module's endpoints, schemas, and events in `docs/modules/<module>/MODULE.md`.
+## Data & Communication
+- Use in-process public contracts for immediate results; events for decoupled reactions. No internal HTTP/gRPC.
+- Default: one relational DB, schema and DbContext per module, owned migrations where supported.
+- Never write another module's tables or use its DbContext/repository. Explicit read-only reporting projections are allowed.
+- Local ACID first. Cross-module invariants need explicit coordinated transaction or eventual consistency with recovery.
+- Reliable events: transactional Outbox. Retried consumers: idempotency/Inbox. No exactly-once assumption.
+- Cache is not truth. Add distributed cache, locks, brokers, Saga, Event Sourcing only for real needs.
 
-## 5. Custom Backend Rules
-- (Add stack-specific rules below: framework, ORM, auth/RBAC, caching, queue, etc.)
+## Quality
+- Enforce server-side authorization, validation, parameterized queries, secret management.
+- Use cancellation for async I/O, clear transactions, structured logs, correlation IDs, consistent errors.
+- Unit-test domain rules. Integration-test features and real persistence. E2E critical workflows.
+- CI checks module boundaries, cycles, dependency direction, domain purity.
+- Read target slice first; trace needed domain, contracts, adapters, tests. Follow engineering-principles.md.

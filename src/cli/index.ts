@@ -5,15 +5,18 @@ import { Command } from "commander";
 import pc from "picocolors";
 import { initProject, createChange, loadConfig } from "../core/scaffold.js";
 import { getPackageRoot } from "../core/paths.js";
+import { component } from "../core/component.js";
 import { installPlugin, type PluginTarget } from "../core/plugin.js";
 import { validateWorkspace } from "../core/validator.js";
 import { getWorkspaceStatus } from "../core/status.js";
 import { archiveChange } from "../core/archive.js";
 import {
   appendRule,
+  diffRule,
   ensureRuleFile,
   findMissingGuidelineRules,
   listRules,
+  RULE_SCOPES,
   type RuleScope,
 } from "../core/rules.js";
 import { promptMissingGuidelines } from "../core/init-prompt.js";
@@ -23,6 +26,7 @@ import {
   auditDevopsReadiness,
   DEVOPS_CATEGORY_LABELS,
   initOpsRunbook,
+  initGitScripts,
   writeDevopsPlan,
   type DevopsCategory,
   type DevopsTarget,
@@ -65,7 +69,7 @@ program
   )
   .option(
     "--webkit",
-    "Use WebKit preset for backend-architecture.md & frontend-architecture.md",
+    "Use .NET and Angular architecture presets alongside the default engineering and behaviour rules",
     false
   )
   .option(
@@ -74,6 +78,7 @@ program
     false
   )
   .option("--force", "Overwrite existing template files", false)
+  .option("--migrate-templates", "Move unmodified legacy templates on first upgrade", false)
   .action(async (opts) => {
     const cwd = process.cwd();
     const rawTargets: string = opts.target;
@@ -103,12 +108,14 @@ program
       uiIntegration: opts.ui as UiIntegration,
       targets,
       webkit: Boolean(opts.webkit),
+      migrateTemplates: opts.migrateTemplates,
       force: opts.force,
       ruleOverrides,
       skipRuleScopes,
     });
 
     console.log(pc.green("✓ SpecCraft initialized!"));
+    for (const note of result.templateNotes) console.log("  " + note);
     console.log(`  Created: ${result.createdFiles.length} file(s)`);
     if (result.skippedFiles.length > 0) {
       console.log(
@@ -301,11 +308,12 @@ program
   .command("rule [scope]")
   .alias("constitution")
   .description(
-    "Manage default project rules: general (constitution), backend (system arch), frontend (system arch), design (design guideline)"
+    "Manage default project rules: general (constitution), engineering, behaviour, backend (system arch), frontend (system arch), design (design guideline)"
   )
   .option("--add <rule>", "Append a new rule bullet to the chosen scope")
   .option("--list", "List all rule files and their status", false)
   .option("--force", "Reset template for the chosen scope", false)
+  .option("--diff", "Preview template differences without changing the rule", false)
   .action((scope, opts) => {
     try {
       const cwd = process.cwd();
@@ -319,22 +327,19 @@ program
         return;
       }
 
-      const validScopes: RuleScope[] = [
-        "general",
-        "backend",
-        "frontend",
-        "design",
-      ];
+      const validScopes = RULE_SCOPES;
       const targets: RuleScope[] =
         scope === "all" ? validScopes : [scope as RuleScope];
 
       for (const s of targets) {
         if (!validScopes.includes(s)) {
           throw new Error(
-            `Invalid rule scope "${scope}". Use: general | backend | frontend | design | all.`
+            `Invalid rule scope "${scope}". Use: ${RULE_SCOPES.join(" | ")} | all.`
           );
         }
-        if (opts.add) {
+        if (opts.diff) {
+          console.log(diffRule(cwd,s));
+        } else if (opts.add) {
           const res = appendRule(cwd, s, String(opts.add));
           console.log(pc.green(`✓ Added rule to ${res.relPath}`));
         } else {
@@ -508,6 +513,7 @@ program
     "all"
   )
   .option("--write-plan", "Write checklist to .speccraft/devops-plan.md", false)
+  .option("--init-git-scripts", "Create scripts/git-flow.mjs if missing", false)
   .option("--init-runbook", "Scaffold docs/ops/RUNBOOK.md if missing", false)
   .option("--json", "Emit machine-readable JSON output", false)
   .action((opts) => {
@@ -521,6 +527,7 @@ program
       const cwd = process.cwd();
       const target = rawTarget as DevopsTarget;
       const audit = auditDevopsReadiness(cwd, target);
+      const gitScript = opts.initGitScripts ? initGitScripts(cwd) : null;
 
       const planPath = opts.writePlan ? writeDevopsPlan(cwd, audit) : null;
       const runbookRes = opts.initRunbook
@@ -532,6 +539,7 @@ program
           JSON.stringify(
             {
               ...audit,
+              gitScript,
               planPath,
               runbookPath: runbookRes?.relPath ?? null,
             },
@@ -542,6 +550,7 @@ program
         return;
       }
 
+      if (gitScript) console.log((gitScript.created ? "Created " : "Skipped ") + gitScript.relPath);
       console.log(
         pc.bold(`SpecCraft DevOps Readiness — ${audit.projectName}`) +
           pc.dim(` (target: ${audit.target})`)
@@ -628,7 +637,7 @@ program
   )
   .option(
     "--webkit",
-    "Include WebKit default Backend & Frontend architecture rules in the installed plugin",
+    "Add .NET and Angular architecture presets to the default constitution, engineering and behaviour rules",
     false
   )
   .action((opts) => {
@@ -681,4 +690,24 @@ program
     }
   });
 
-program.parse();
+const catalog = program.command("component").description("Build, check and read the component reference");
+for (const action of ["build", "check", "sync", "list", "get"]) {
+  const command = catalog.command(action).option("--json","Emit JSON");
+  if (action === "get") command.argument("<tag>");
+  command.action(async () => {
+    const json = command.opts().json;
+    try {
+      const result = await component(process.cwd(), action, command.args[0]);
+      if (json) console.log(JSON.stringify(result));
+      else if (Array.isArray(result)) console.log(result.join("\n"));
+      else if ("html" in result) console.log(result.html);
+      else console.log(action + ": " + result.count + " components");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Component operation failed";
+      console.error(json ? JSON.stringify({code:"COMPONENT_ERROR",message}) : message);
+      process.exitCode = 1;
+    }
+  });
+}
+
+await program.parseAsync();

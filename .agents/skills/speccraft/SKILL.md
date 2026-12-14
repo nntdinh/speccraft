@@ -24,8 +24,8 @@ By default, when the user gives a feature request with `/speccraft <feature>` (o
 3. **Scaffold & Author Concise Docs**:
    - Pick mode automatically: `swarm` (`--shard-tasks`) if inside an active `/swarm` session or large multi-workstream feature; `quick` for tiny fixes; `standard` otherwise.
    - Identify affected modular-monolith modules and run `speccraft new <slug> --mode <mode> --modules <m1,m2>`.
-   - Fill all artifacts concisely (<= 250 lines/file):
-     - `proposal.md` (5-line Executive Summary + decisions)
+   - Fill only mode-specific artifacts (quick uses just proposal.md and tasks.md alongside the manifest) concisely (<= 250 lines/file):
+     - `proposal.md` (summary, decisions and ten review checks)
      - `tech-design.md` (Mermaid delta + Module Contract table + **Tiered Verification Matrix** incl. Docker Preview)
      - `ui-spec.md` (Mermaid user flow + 4 UI states + **co-located User Stories & ACs**)
      - `spec-delta.md` (`Given / When / Then`)
@@ -34,10 +34,10 @@ By default, when the user gives a feature request with `/speccraft <feature>` (o
    - If `uiIntegration` is `stitch` in `.speccraft/config.yaml`, also run `speccraft-ui-sync`.
 4. **Auto-Validate & Auto-Review**:
    - Update `change.yaml` (`status: "in-review"`), run `speccraft validate <slug>`, and fix any schema/link issues.
-   - Run Code Mode `review_change.py` via `run_workflow` for parallel 4-angle review (which checks compliance against `.speccraft/rules/*`) and fix obvious blockers before presenting.
+   - Follow `speccraft-review` for the four-angle review and its Gate 1 handoff. Use the in-agent fallback when needed.
 5. **HUMAN GATE 1 (STOP & WAIT)**:
-   - Present a crisp review card: **5-line Summary + Modules Affected + links to `tech-design.md`, `ui-spec.md` & `swarm-dashboard.md` + 4-angle Review Verdict + key decisions**.
-   - **DO NOT write application code or spawn coding workers until the user approves.**
+   - Deliver the handoff exactly once. One chat message links only the completed `proposal.md` checklist and detailed checkbox plan (`tasks.md`, or `swarm-dashboard.md` for sharded work), then restates the user's goal and problem using the exact heading in `speccraft-review`.
+   - Wait for approval and resolve blockers before coding or spawning coding workers.
 
 ### Phase B — Implement, Verify & Docker Preview (Auto-run until Gate 2)
 Once the user approves Gate 1 (now or resumed later from `swarm-dashboard.md`), run the entire implementation pipeline without stopping:
@@ -47,7 +47,7 @@ Once the user approves Gate 1 (now or resumed later from `swarm-dashboard.md`), 
      - Read ONLY `constitution.md`, `change.yaml`, `proposal.md`, and `swarm-dashboard.md` (if resuming, spawn only `pending`/`paused` workers). **DO NOT** read FE/BE architecture rules, `tech-design.md`, `ui-spec.md`, `DESIGN.md`, `tokens.json`, or FE/BE skills in the Coordinator.
      - Run `speccraft context <slug> --role <backend|frontend|qa>` only to extract each worker's strict file path allowlist for its `brief` (do not open those files in Coordinator).
      - Spawn `tech-worker` (writes `results/backend.md`), `ui-worker` (writes `results/frontend.md`), and `qa-worker` (runs Verification Matrix + Docker Preview, writes `results/qa.md`) with `workspace:"share"`. Each worker self-loads its own rules, docs, and domain skills.
-     - Once workers finish, Coordinator reads **ONLY** `.speccraft/changes/<slug>/results/*.md`, updates `swarm-dashboard.md`, and compiles the Gate 2 report.
+     - Once workers finish, Coordinator reads **ONLY** `.speccraft/changes/<slug>/results/*.md`, updates verified plan checkboxes in `swarm-dashboard.md`, and compiles the Gate 2 report.
    - **Otherwise**: Execute tasks sequentially in the main agent while respecting `.speccraft/rules/*`.
    - Strictly follow the **Tiered Verification Matrix** and check off `- [x]` in task files.
 3. **Verify & Build Docker Preview**:

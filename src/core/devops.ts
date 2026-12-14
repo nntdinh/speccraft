@@ -6,6 +6,16 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { getTemplatesDir } from "./paths.js";
+
+export function initGitScripts(cwd: string) {
+  const relPath = "scripts/git-flow.mjs";
+  const file = path.join(cwd, relPath);
+  if (existsSync(file)) return {relPath, created:false};
+  mkdirSync(path.dirname(file), {recursive:true});
+  writeFileSync(file, readFileSync(path.join(getTemplatesDir(), "devops/git-flow.mjs")), {flag:"wx"});
+  return {relPath, created:true};
+}
 
 export type DevopsTarget = "selfhost" | "cloud" | "all";
 

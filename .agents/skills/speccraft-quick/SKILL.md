@@ -5,7 +5,7 @@ description: Fast lightweight spec & execution flow for simple UI tweaks, bugfix
 
 # SpecCraft Quick Spec (Fast-Track Small Changes)
 
-Use this command for simple UI edits, small tweaks, or minor feature additions where full `tech-design.md`, `ui-spec.md`, `spec-delta.md`, and 4-angle review are unnecessary overhead.
+Use this command for simple UI edits, small tweaks, or minor feature additions where full `tech-design.md`, `ui-spec.md`, `spec-delta.md` are unnecessary overhead.
 
 > **Strict Context Boundary**: Read `.speccraft/rules/constitution.md` (and relevant backend/frontend rule if applicable) + only the affected doc(s) in `./docs`. **NEVER** read `.speccraft/archive/` or unrelated changes.
 
@@ -18,15 +18,11 @@ Use this command for simple UI edits, small tweaks, or minor feature additions w
   speccraft quick <slug> "<1-line summary>" --modules <affected-module>
   ```
   (Creates ONLY `change.yaml`, `proposal.md`, and `tasks.md` — no `tech-design.md`, `ui-spec.md`, or `spec-delta.md`.)
-- Fill `proposal.md` concisely (<= 40 lines):
-  - **What Will Change** (clear bullet list of exact edits)
-  - **Acceptance Checks** (2-3 quick observable checks)
-  - **Living Docs to Update (`./docs`)**
-- Update `tasks.md` with 3-5 concrete checkboxes.
+- Fill `proposal.md` with the requested outcome, scope, decisions, acceptance checks, affected docs and ten review criteria.
+- Write the detailed implementation plan in `tasks.md`. Use ordered checkboxes with exact files, dependencies, expected results and rollback where relevant.
 
-### 2. Quick Confirm (or Proceed Directly)
-- Present a crisp 5-line summary of what will change and the link to `.speccraft/changes/<slug>/proposal.md`.
-- If the user asked to implement immediately (e.g., "làm luôn" / "implement now"), proceed directly; otherwise wait for a quick "OK".
+### 2. Gate 1
+- Set status to `in-review`, validate and follow `speccraft-review` using only quick artifacts. Send its single message with links to `proposal.md` and `tasks.md` followed by the goal and problem in your own words. Wait for approval before implementation.
 
 ### 3. Implement & Lightweight Verify
 - Apply the code/UI changes cleanly while respecting `.speccraft/rules/*`.

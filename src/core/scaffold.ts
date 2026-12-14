@@ -4,6 +4,7 @@ import {
   readdirSync,
   readFileSync,
   statSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -21,7 +22,7 @@ import {
 } from "../schemas/change.js";
 import { getConfigPath, getTemplatesDir } from "./paths.js";
 import { exportTargetIntegrations } from "./export-targets.js";
-import { RULE_FILES, type RuleScope } from "./rules.js";
+import { getWorkerRulePaths, RULE_FILES, type RuleScope } from "./rules.js";
 
 export interface InitOptions {
   cwd: string;
@@ -32,9 +33,11 @@ export interface InitOptions {
   force?: boolean;
   ruleOverrides?: Partial<Record<RuleScope, string>>;
   skipRuleScopes?: RuleScope[];
+  migrateTemplates?: boolean;
 }
 
 export interface InitResult {
+  templateNotes: string[];
   createdFiles: string[];
   skippedFiles: string[];
   configPath: string;
@@ -149,6 +152,52 @@ export function initProject(opts: InitOptions): InitResult {
     DATE: today,
   };
 
+  const templateNotes: string[] = [];
+  const reusable = [
+    ["module/MODULE.md", "modules/_template/MODULE.md"],
+    ["screen/SCREEN_TEMPLATE.md", "design/screens/SCREEN_TEMPLATE.md"],
+    ["adr/0001-template.md", "architecture/adr/0001-template.md"],
+  ];
+  for (const [template, old] of reusable) {
+    const rel = "templates/" + template;
+    const target = path.join(cwd, rel);
+    const previous = path.join(cwd, config.docsRoot, old);
+    const raw = readFileSync(path.join(getTemplatesDir(), template), "utf8");
+    const legacy = existsSync(previous);
+    const conflict = existsSync(target);
+    let migrate = false;
+    if (legacy) {
+      const oldText = readFileSync(previous,"utf8").replaceAll("\r\n","\n");
+      const date = oldText.match(/^- \*\*Date:\*\* (\d{4}-\d\d-\d\d)$/m)?.[1];
+      const matches = oldText === raw.replaceAll("\r\n","\n").replace("{{DATE}}",date ?? "{{DATE}}");
+      migrate = !!opts.migrateTemplates && matches && !conflict;
+      const state = conflict || !matches ? "Conflict, original retained" :
+        migrate ? "Migrated" : "Original retained (use --migrate-templates on first upgrade)";
+      templateNotes.push(state + ": " + path.relative(cwd,previous) + " -> " + rel);
+    }
+    if (conflict && (!force || legacy)) {
+      skippedFiles.push(rel);
+      continue;
+    }
+    mkdirSync(path.dirname(target), {recursive:true});
+    writeFileSync(target, raw, {flag: conflict ? "w" : "wx"});
+    createdFiles.push(rel);
+    if (migrate) unlinkSync(previous);
+  }
+  for (const [template, rel] of [
+    ["devops/get-component.mjs","scripts/get-component.mjs"],
+    ["component-ref/all-components.html",".speccraft/component-ref/all-components.html"],
+  ]) {
+    const target = path.join(cwd,rel);
+    if (existsSync(target)) {
+      skippedFiles.push(rel);
+      continue;
+    }
+    mkdirSync(path.dirname(target), {recursive:true});
+    writeFileSync(target, readFileSync(path.join(getTemplatesDir(),template)), {flag:"wx"});
+    createdFiles.push(rel);
+  }
+
   const docsTemplateDir = path.join(getTemplatesDir(), "docs");
   copyTemplateDir(
     docsTemplateDir,
@@ -208,6 +257,7 @@ export function initProject(opts: InitOptions): InitResult {
   exportTargetIntegrations(cwd, targets, force, createdFiles, skippedFiles);
 
   return {
+    templateNotes,
     createdFiles,
     skippedFiles,
     configPath,
@@ -350,11 +400,10 @@ export function createChange(opts: NewChangeOptions): NewChangeResult {
     mkdirSync(tasksDir, { recursive: true });
     mkdirSync(path.join(changeDir, "results"), { recursive: true });
 
-    const rulesBase = config.rulesRoot.replaceAll("\\", "/");
     const shards: Record<string, string> = {
-      "backend.md": `# Backend / Tech Tasks: ${title}\n<!-- owns: src/modules/**, src/api/**, src/core/** -->\n<!-- rules: ${rulesBase}/constitution.md, ${rulesBase}/backend-architecture.md -->\n<!-- result: results/backend.md -->\n\n- [ ] [TDD] Write failing unit/contract tests for core logic\n- [ ] Implement backend/module code per \`tech-design.md\` and \`backend-architecture.md\`\n- [ ] Write concise completion report (<= 40 lines) to \`results/backend.md\`\n`,
-      "frontend.md": `# Frontend / UI Tasks: ${title}\n<!-- owns: src/ui/**, src/components/** -->\n<!-- rules: ${rulesBase}/constitution.md, ${rulesBase}/frontend-architecture.md, ${rulesBase}/design-guideline.md -->\n<!-- result: results/frontend.md -->\n\n- [ ] Implement UI flows & states per \`ui-spec.md\`, \`frontend-architecture.md\`, and \`design-guideline.md\`\n- [ ] Verify tokens against \`docs/design/tokens.json\` and run smoke check\n- [ ] Write concise completion report (<= 40 lines) to \`results/frontend.md\`\n`,
-      "qa.md": `# Verification, Docker Preview & Docs Sync Tasks: ${title}\n<!-- owns: docs/**, tests/** -->\n<!-- rules: ${rulesBase}/constitution.md, ${rulesBase}/backend-architecture.md, ${rulesBase}/frontend-architecture.md, ${rulesBase}/design-guideline.md -->\n<!-- result: results/qa.md -->\n\n- [ ] Run enabled tiers from \`tech-design.md\` Verification Matrix\n- [ ] Build Docker preview (\`${config.preview.buildCommand}\`) and verify healthcheck (\`${config.preview.healthcheckUrl}\`)\n- [ ] Run \`drift_check\` and sync module User Stories & API contracts back into \`docs/modules/\`\n- [ ] Write concise verification & preview report (<= 40 lines) to \`results/qa.md\`\n`,
+      "backend.md": `# Backend / Tech Tasks: ${title}\n<!-- owns: src/modules/**, src/api/**, src/core/** -->\n<!-- rules: ${getWorkerRulePaths(opts.cwd, "backend").join(", ")} -->\n<!-- result: results/backend.md -->\n\n- [ ] [TDD] Write failing unit/contract tests for core logic\n- [ ] Implement backend/module code per \`tech-design.md\` and \`backend-architecture.md\`\n- [ ] Write concise completion report (<= 40 lines) to \`results/backend.md\`\n`,
+      "frontend.md": `# Frontend / UI Tasks: ${title}\n<!-- owns: src/ui/**, src/components/** -->\n<!-- rules: ${getWorkerRulePaths(opts.cwd, "frontend").join(", ")} -->\n<!-- result: results/frontend.md -->\n\n- [ ] Implement UI flows & states per \`ui-spec.md\`, \`frontend-architecture.md\`, and \`design-guideline.md\`\n- [ ] Verify tokens against \`docs/design/tokens.json\` and run smoke check\n- [ ] Write concise completion report (<= 40 lines) to \`results/frontend.md\`\n`,
+      "qa.md": `# Verification, Docker Preview & Docs Sync Tasks: ${title}\n<!-- owns: docs/**, tests/** -->\n<!-- rules: ${getWorkerRulePaths(opts.cwd, "qa").join(", ")} -->\n<!-- result: results/qa.md -->\n\n- [ ] Run enabled tiers from \`tech-design.md\` Verification Matrix\n- [ ] Build Docker preview (\`${config.preview.buildCommand}\`) and verify healthcheck (\`${config.preview.healthcheckUrl}\`)\n- [ ] Run \`drift_check\` and sync module User Stories & API contracts back into \`docs/modules/\`\n- [ ] Write concise verification & preview report (<= 40 lines) to \`results/qa.md\`\n`,
     };
 
     for (const [name, content] of Object.entries(shards)) {

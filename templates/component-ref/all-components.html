@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thư viện giao diện · SpecCraft</title>
+<style>
+/* Project palette and scale from docs/design/tokens.json. */
+:root{
+  --ink:#0F172A;--blue:#2563EB;--paper:#FFFFFF;--cloud:#F8FAFC;
+  --line:#E2E8F0;--muted:#64748B;--red:#DC2626;--green:#16A34A;
+  --soft:color-mix(in srgb,var(--ink) 30%,var(--muted));
+  --tint:color-mix(in srgb,var(--blue) 8%,var(--paper));
+  --mono:"JetBrains Mono",monospace;
+  --sm:.875rem;--lg:1.25rem;--xl:1.5rem;
+  --top:4rem;scroll-padding-top:calc(var(--top) + 16px);
+  font:1rem/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper)
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,pre{margin:0}
+body{overflow-wrap:anywhere}
+a{color:var(--blue);text-underline-offset:4px}
+:is(a,button,summary,select):hover{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+code{font-family:var(--mono);font-size:var(--sm)}
+.skip{position:fixed;top:-100%;left:16px;padding:8px;background:var(--paper);z-index:5}
+.skip:focus{top:8px}
+.mast{position:sticky;top:0;z-index:3;color:var(--paper);background:var(--ink)}
+.bar,.frame{margin:auto;max-width:90rem}
+.bar,.brand,.guide-link,.example-head,.example-tools,.caption,.mast nav{display:flex;align-items:center;gap:16px;justify-content:space-between}
+.bar{height:var(--top);padding:0 32px}
+.bar a{color:inherit;text-decoration:none}
+.bar a:focus-visible{outline-color:var(--paper)}
+.brand{gap:8px;font-size:var(--lg);font-weight:700;letter-spacing:-.035em}
+.brand small{margin-left:8px;padding-left:16px;border-left:1px solid var(--muted);font-size:var(--sm);font-weight:400;letter-spacing:normal}
+.guide-link{gap:8px;font-size:var(--sm)}
+.guide-link:hover{text-decoration:underline}
+.frame{display:grid;grid-template-columns:16rem minmax(0,1fr)}
+.menu{position:sticky;top:var(--top);height:calc(100dvh - var(--top));background:var(--cloud);border-inline:1px solid var(--line);overflow:auto;padding:24px 16px;scrollbar-width:thin}
+.menu a,.catalog a{display:flex;align-items:center;gap:8px;color:var(--soft);text-decoration:none;font-weight:500;font-size:var(--sm);padding:8px 16px;border-radius:6px}
+.menu a:hover,.catalog a:hover{color:var(--blue);background:var(--tint)}
+.nav-group{display:block;margin:24px 16px 8px;color:var(--ink);font-size:var(--sm);font-weight:700}
+.menu a:first-child{font-weight:600}
+body:not(:has(:target)) .menu a:first-child,
+body:has(#main:target) :is(.menu,.catalog) a[href="#main"],
+body:has(#header:target) :is(.menu,.catalog) a[href="#header"],
+body:has(#sidebar:target) :is(.menu,.catalog) a[href="#sidebar"],
+body:has(#page-header:target) :is(.menu,.catalog) a[href="#page-header"],
+body:has(#h1:target) :is(.menu,.catalog) a[href="#h1"],
+body:has(#h2:target) :is(.menu,.catalog) a[href="#h2"],
+body:has(#h3:target) :is(.menu,.catalog) a[href="#h3"],
+body:has(#text:target) :is(.menu,.catalog) a[href="#text"],
+body:has(#dropdown:target) :is(.menu,.catalog) a[href="#dropdown"],
+body:has(#text-input:target) :is(.menu,.catalog) a[href="#text-input"],
+body:has(#text-area:target) :is(.menu,.catalog) a[href="#text-area"],
+body:has(#multi-select:target) :is(.menu,.catalog) a[href="#multi-select"],
+body:has(#auto-complete:target) :is(.menu,.catalog) a[href="#auto-complete"],
+body:has(#button-primary:target) :is(.menu,.catalog) a[href="#button-primary"],
+body:has(#button-secondary:target) :is(.menu,.catalog) a[href="#button-secondary"],
+body:has(#popup-menu:target) :is(.menu,.catalog) a[href="#popup-menu"],
+body:has(#toastr:target) :is(.menu,.catalog) a[href="#toastr"],
+body:has(#modal-dialog:target) :is(.menu,.catalog) a[href="#modal-dialog"],
+body:has(#card:target) :is(.menu,.catalog) a[href="#card"],
+body:has(#table:target) :is(.menu,.catalog) a[href="#table"],
+body:has(#list:target) :is(.menu,.catalog) a[href="#list"],
+body:has(#background:target) :is(.menu,.catalog) a[href="#background"],
+body:has(#border:target) :is(.menu,.catalog) a[href="#border"],
+body:has(#active-state:target) :is(.menu,.catalog) a[href="#active-state"],
+body:has(#responsive-size:target) :is(.menu,.catalog) a[href="#responsive-size"]{background:var(--tint);color:var(--blue);font-weight:700;box-shadow:inset 4px 0 var(--blue)}
+main{min-width:0;padding:32px clamp(16px,4vw,64px) 64px}
+.intro{position:relative;isolation:isolate;padding:24px 0 32px;min-height:11rem;display:grid;align-content:center;gap:8px}
+.intro>svg{position:absolute;right:0;top:0;height:100%;width:32%;z-index:-1}
+.intro h1{font-size:calc(var(--lg) + var(--lg));line-height:1.2;letter-spacing:-.045em}
+.intro p{color:var(--soft);max-width:64%}
+.kicker{color:var(--blue);font:bold var(--sm)/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.example{border-radius:16px;border:1px solid var(--line);overflow:hidden}
+.example-title{background:var(--cloud);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:8px 24px;font-size:var(--sm);font-weight:600}
+.example-body{padding:24px}
+.example-head,.example-tools,.caption{flex-wrap:wrap}
+.example-tools{margin:16px 0}
+.example-tools .sc-select{display:flex;align-items:center;font-weight:500;flex-wrap:wrap;max-width:100%}
+.example-tools .sc-select select{font-size:var(--sm);width:auto}
+.example-tools a{font-size:var(--sm)}
+.example-body:has([value=active]:checked) tr[data-stage]:not([data-stage=active]),
+.example-body:has([value=done]:checked) tr[data-stage]:not([data-stage=done]),
+.example-body:has([value=review]:checked) tr[data-stage]:not([data-stage=review]),
+.example-body:has([value=paused]:checked) .sc-table,
+.example-body:not(:has([value=paused]:checked)) .empty{display:none}
+.empty{border:1px dashed var(--muted);padding:32px;text-align:center;border-radius:10px}
+#sc-create{background:var(--paper);color:var(--ink);border:0;padding:24px;border-radius:16px;width:min(26rem,90%);margin:auto}
+#sc-create::backdrop{background:color-mix(in srgb,var(--ink) 48%,transparent)}
+#sc-create p{margin:16px 0}
+.section-title{display:flex;align-items:center;gap:16px;font-size:var(--xl);letter-spacing:-.025em;margin:32px 0 16px}
+.section-title::after{content:"";height:1px;background:var(--line);flex:1}
+.item{margin:16px 0 24px;padding:24px;border:1px solid var(--line);border-radius:16px}
+.item:target{border-color:var(--blue)}
+.caption{justify-content:flex-start;gap:8px;margin-bottom:16px}
+.caption h3{font-size:var(--lg);font-weight:600;letter-spacing:-.02em;margin-right:auto}
+.caption a{color:inherit;text-decoration:none}
+.caption a:hover{color:var(--blue)}
+.caption small{font:var(--sm)/1.5 var(--mono);color:var(--soft)}
+.state{display:inline-flex;align-items:center;gap:8px;font-size:var(--sm);border:1px solid var(--line);border-radius:16px;padding:4px 8px}
+.state::before{content:"";width:8px;height:8px;background:var(--muted);border-radius:50%}
+[data-state=used]::before{background:var(--green)}
+.demo{padding:24px;border:1px solid var(--line);border-radius:10px;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:16px 16px}
+.cmd{display:flex;align-items:center;gap:8px 16px;justify-content:space-between;flex-wrap:wrap;margin-top:16px}
+.cmd code{color:var(--soft);user-select:all}
+.item>.source{margin-top:8px}
+.source summary,.states summary{font-size:var(--sm);font-weight:600;color:var(--blue);width:fit-content}
+.source pre,.cli pre{border-radius:10px;padding:16px;margin-top:8px;background:var(--ink);color:var(--paper);overflow:auto;max-height:25rem;white-space:pre-wrap}
+.note,.states{font-size:var(--sm);color:var(--soft);margin-top:16px}
+.states>div{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:16px}
+.invalid{color:var(--red);background:var(--paper)}
+.catalog{display:none}
+@media(max-width:64rem){
+  .frame{grid-template-columns:13rem minmax(0,1fr)}
+  .menu{padding-inline:8px}
+  .menu a{padding-inline:8px}
+  main{padding:16px}
+  .intro h1{font-size:calc(var(--xl) + .5rem)}
+  .intro>svg{width:28%}
+  .intro p{max-width:72%}
+  .example-body,.demo,.item{padding:16px}
+}
+@media(max-width:45rem){
+  .menu,.brand small,.intro>svg{display:none}
+  .frame{display:block}
+  .bar{padding:0 16px}
+  .intro{min-height:0;padding:24px 0}
+  .intro p{max-width:none}
+  .catalog{display:block;background:var(--cloud);border-radius:10px;border:1px solid var(--line)}
+  .catalog summary{padding:8px 16px;font-weight:600}
+  .catalog nav{max-height:50dvh;overflow:auto}
+  .caption h3{flex-basis:100%}
+  .demo{padding:8px}
+  .example-tools label.sc-select{display:grid}
+  .example-tools,.example-head{gap:8px}
+  .example-title{padding-inline:16px}
+  .intro h1{font-size:calc(var(--xl) + .25rem)}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua điều hướng</a>
+<header class="mast">
+  <div class="bar">
+    <a class="brand" href="#main">
+      <svg width="32" height="32" aria-hidden="true" viewBox="0 0 32 32">
+        <path fill="var(--blue)" d="M1 22 16 14 31 22 16 30Z"/>
+        <path fill="var(--cloud)" d="M1 15 16 7 31 15 16 23Z"/>
+        <path fill="var(--blue)" d="M1 9 16 1 31 9 16 17Z"/>
+      </svg>
+      SpecCraft <small>Design System</small>
+    </a>
+    <nav><a class="guide-link" href="#cli"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.5"><path d="m3 5 5 5-5 5m7 0h7"/></svg>Tra cứu CLI</a></nav>
+  </div>
+</header>
+<div class="frame">
+<nav class="menu" aria-label="Thành phần giao diện">
+<a href="#main">Tổng quan</a>
+<span class="nav-group">Bố cục</span>
+<a href="#header">Thanh đầu trang</a>
+<a href="#sidebar">Thanh bên</a>
+<a href="#page-header">Tiêu đề trang</a>
+<span class="nav-group">Chữ</span>
+<a href="#h1">Tiêu đề H1</a>
+<a href="#h2">Tiêu đề H2</a>
+<a href="#h3">Tiêu đề H3</a>
+<a href="#text">Văn bản</a>
+<span class="nav-group">Biểu mẫu</span>
+<a href="#dropdown">Danh sách thả xuống</a>
+<a href="#text-input">Ô nhập văn bản</a>
+<a href="#text-area">Vùng nhập văn bản</a>
+<a href="#multi-select">Chọn nhiều mục</a>
+<a href="#auto-complete">Tự động gợi ý</a>
+<span class="nav-group">Hành động</span>
+<a href="#button-primary">Nút chính</a>
+<a href="#button-secondary">Nút phụ</a>
+<a href="#popup-menu">Menu bật lên</a>
+<span class="nav-group">Phản hồi</span>
+<a href="#toastr">Thông báo nhanh</a>
+<a href="#modal-dialog">Hộp thoại</a>
+<span class="nav-group">Dữ liệu</span>
+<a href="#card">Thẻ dự án</a>
+<a href="#table">Bảng dữ liệu</a>
+<a href="#list">Danh sách</a>
+<span class="nav-group">Nền tảng</span>
+<a href="#background">Màu nền</a>
+<a href="#border">Đường viền</a>
+<a href="#active-state">Trạng thái chọn</a>
+<a href="#responsive-size">Kích thước màn hình</a>
+</nav>
+<main id="main" tabindex="-1">
+<details class="catalog"><summary>Danh mục thành phần</summary>
+<nav aria-label="Danh mục thu gọn">
+<a href="#main">Tổng quan</a>
+<span class="nav-group">Bố cục</span>
+<a href="#header">Thanh đầu trang</a>
+<a href="#sidebar">Thanh bên</a>
+<a href="#page-header">Tiêu đề trang</a>
+<span class="nav-group">Chữ</span>
+<a href="#h1">Tiêu đề H1</a>
+<a href="#h2">Tiêu đề H2</a>
+<a href="#h3">Tiêu đề H3</a>
+<a href="#text">Văn bản</a>
+<span class="nav-group">Biểu mẫu</span>
+<a href="#dropdown">Danh sách thả xuống</a>
+<a href="#text-input">Ô nhập văn bản</a>
+<a href="#text-area">Vùng nhập văn bản</a>
+<a href="#multi-select">Chọn nhiều mục</a>
+<a href="#auto-complete">Tự động gợi ý</a>
+<span class="nav-group">Hành động</span>
+<a href="#button-primary">Nút chính</a>
+<a href="#button-secondary">Nút phụ</a>
+<a href="#popup-menu">Menu bật lên</a>
+<span class="nav-group">Phản hồi</span>
+<a href="#toastr">Thông báo nhanh</a>
+<a href="#modal-dialog">Hộp thoại</a>
+<span class="nav-group">Dữ liệu</span>
+<a href="#card">Thẻ dự án</a>
+<a href="#table">Bảng dữ liệu</a>
+<a href="#list">Danh sách</a>
+<span class="nav-group">Nền tảng</span>
+<a href="#background">Màu nền</a>
+<a href="#border">Đường viền</a>
+<a href="#active-state">Trạng thái chọn</a>
+<a href="#responsive-size">Kích thước màn hình</a>
+</nav>
+</details>
+<div class="intro">
+  <span class="kicker">SpecCraft / UI Kit</span>
+  <h1>Thư viện giao diện</h1>
+  <p>Khám phá các thành phần trong một màn hình mẫu, rồi lấy HTML và CSS theo từng tag.</p>
+  <svg aria-hidden="true" viewBox="0 0 300 176" fill="none">
+    <defs>
+      <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="var(--muted)" opacity=".4"/></pattern>
+      <linearGradient id="layer"><stop stop-color="var(--blue)"/><stop offset="1" stop-color="var(--ink)"/></linearGradient>
+    </defs>
+    <rect width="300" height="176" fill="url(#grid)"/>
+    <g stroke="var(--blue)" stroke-width="1.5" stroke-linejoin="round">
+      <path d="m54 108 96-47 96 47-96 48Z" fill="var(--tint)"/>
+      <path d="m54 86 96-47 96 47-96 48Z" fill="url(#layer)"/>
+      <path d="m54 64 96-47 96 47-96 48Z" fill="var(--paper)"/>
+      <path d="m70 64 80-39 15 8-80 39Z" fill="var(--blue)"/>
+      <path d="m96 77 24-12 42 21-24 12Z" fill="var(--tint)"/>
+      <path d="m130 60 43-22 41 20-43 22Z" fill="var(--blue)" opacity=".25"/>
+      <path d="m144 59 14 1 5-9 16 6 17-4M54 64l-28 14v36m220-50 26-13V31" stroke-dasharray="4 4"/>
+      <circle cx="26" cy="114" r="4" fill="var(--paper)"/><circle cx="272" cy="31" r="4" fill="var(--blue)"/>
+    </g>
+  </svg>
+</div>
+<section class="example" aria-label="Màn hình mẫu">
+  <div class="example-title">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 7h16M7 7v10"/></svg>
+    Màn hình mẫu
+  </div>
+  <div class="example-body">
+    <div class="example-head">{{PREVIEW:page-header}}{{PREVIEW:button-primary}}</div>
+    <div class="example-tools">{{PREVIEW:dropdown}}<a href="#table">Xem mã bảng ↓</a></div>
+    {{PREVIEW:table}}
+    <p class="empty">Chưa có dự án tạm dừng. Chọn “Tất cả trạng thái” để xem lại.</p>
+    <details class="states"><summary>Trạng thái giao diện</summary>
+      <div><button class="sc-button-primary" type="button" disabled aria-busy="true">Đang tải…</button><button class="sc-button-secondary" type="button" disabled>Đã khóa</button></div>
+      <div><span class="invalid">Có lỗi · Nhập tên dự án từ 1 đến 80 ký tự.</span></div>
+      <div>Trống · Chưa có dự án phù hợp. Hãy xóa bộ lọc.</div>
+      <div>Thành công · Đã tải danh sách dự án.</div>
+    </details>
+  </div>
+</section>
+<div id="sc-create" popover role="dialog" aria-labelledby="create-heading">
+  <h2 id="create-heading">Tạo dự án</h2>
+  <p>Đây là ví dụ mở hộp thoại. Để lưu dự án, hãy kết nối biểu mẫu với ứng dụng.</p>
+  <button class="sc-button-secondary" type="button" popovertarget="sc-create" popovertargetaction="hide">Đóng</button>
+</div>
+<p class="note"><b>used</b> · Đang dùng trong ứng dụng &nbsp; <b>planned</b> · Dự kiến sử dụng</p>
+<h2 class="section-title">Bố cục</h2>
+<section class="item" id="header" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#header">Thanh đầu trang</a></h3>
+    <small>header</small>
+    <span class="state" data-state="{{STATUS:header}}">{{STATUS:header}}</span>
+    <small>{{SOURCE:header}}</small>
+  </div>
+  <div class="demo">
+<!-- component:header -->
+<!-- {"name":"Thanh đầu trang","status":"planned"} -->
+<style>
+.sc-header{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:16px;background:#0F172A;color:#FFFFFF;border-radius:10px}
+.sc-header a{color:inherit;text-underline-offset:4px}
+</style>
+<header class="sc-header"><strong>SpecCraft</strong><a href="#table">Dự án của tôi</a></header>
+<!-- /component:header -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs header</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:header}}</code></pre></details>
+</section>
+<section class="item" id="sidebar" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#sidebar">Thanh bên</a></h3>
+    <small>sidebar</small>
+    <span class="state" data-state="{{STATUS:sidebar}}">{{STATUS:sidebar}}</span>
+    <small>{{SOURCE:sidebar}}</small>
+  </div>
+  <div class="demo">
+<!-- component:sidebar -->
+<!-- {"name":"Thanh bên","status":"planned"} -->
+<style>
+.sc-sidebar{display:grid;gap:4px;max-width:17rem;padding:8px;border:1px solid #E2E8F0;border-radius:10px}
+.sc-sidebar a{color:#0F172A;padding:8px 16px;text-decoration:none;border-radius:6px}
+.sc-sidebar a:hover{background:#F8FAFC}
+.sc-sidebar [aria-current]{background:#2563EB;color:#FFFFFF;font-weight:600}
+</style>
+<nav class="sc-sidebar" aria-label="Khu vực dự án"><a href="#table" aria-current="page">Dự án</a><a href="#list">Thành viên</a><a href="#card">Tổng quan</a></nav>
+<!-- /component:sidebar -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs sidebar</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:sidebar}}</code></pre></details>
+</section>
+<section class="item" id="page-header" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#page-header">Tiêu đề trang</a></h3>
+    <small>page-header</small>
+    <span class="state" data-state="{{STATUS:page-header}}">{{STATUS:page-header}}</span>
+    <small>{{SOURCE:page-header}}</small>
+  </div>
+  <div class="demo">
+<!-- component:page-header -->
+<!-- {"name":"Tiêu đề trang","status":"planned"} -->
+<style>
+.sc-page{display:grid;gap:4px;color:#0F172A}
+.sc-page h2,.sc-page p{margin:0}
+.sc-page h2{font-size:1.5rem;letter-spacing:-.025em}
+.sc-page p{font-size:.875rem}
+</style>
+<div class="sc-page"><h2>Danh sách dự án</h2><p>Theo dõi tiến độ của nhóm thiết kế.</p></div>
+<!-- /component:page-header -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs page-header</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:page-header}}</code></pre></details>
+</section>
+<h2 class="section-title">Chữ</h2>
+<section class="item" id="h1" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#h1">Tiêu đề H1</a></h3>
+    <small>h1</small>
+    <span class="state" data-state="{{STATUS:h1}}">{{STATUS:h1}}</span>
+    <small>{{SOURCE:h1}}</small>
+  </div>
+  <div class="demo">
+<!-- component:h1 -->
+<!-- {"name":"Tiêu đề H1","status":"planned"} -->
+<style>
+.sc-title{margin:0;font-size:1.5rem;letter-spacing:-.025em;line-height:1.3;color:#0F172A}
+</style>
+<h1 class="sc-title">Tổng quan dự án</h1>
+<!-- /component:h1 -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs h1</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:h1}}</code></pre></details>
+</section>
+<section class="item" id="h2" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#h2">Tiêu đề H2</a></h3>
+    <small>h2</small>
+    <span class="state" data-state="{{STATUS:h2}}">{{STATUS:h2}}</span>
+    <small>{{SOURCE:h2}}</small>
+  </div>
+  <div class="demo">
+<!-- component:h2 -->
+<!-- {"name":"Tiêu đề H2","status":"planned"} -->
+<style>
+.sc-section{margin:0;font-size:1.25rem;line-height:1.4;color:#0F172A}
+</style>
+<h2 class="sc-section">Công việc trong tuần</h2>
+<!-- /component:h2 -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs h2</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:h2}}</code></pre></details>
+</section>
+<section class="item" id="h3" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#h3">Tiêu đề H3</a></h3>
+    <small>h3</small>
+    <span class="state" data-state="{{STATUS:h3}}">{{STATUS:h3}}</span>
+    <small>{{SOURCE:h3}}</small>
+  </div>
+  <div class="demo">
+<!-- component:h3 -->
+<!-- {"name":"Tiêu đề H3","status":"planned"} -->
+<style>
+.sc-subtitle{margin:0;font-size:1rem;line-height:1.5;color:#0F172A}
+</style>
+<h3 class="sc-subtitle">Đang thực hiện</h3>
+<!-- /component:h3 -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs h3</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:h3}}</code></pre></details>
+</section>
+<section class="item" id="text" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#text">Văn bản</a></h3>
+    <small>text</small>
+    <span class="state" data-state="{{STATUS:text}}">{{STATUS:text}}</span>
+    <small>{{SOURCE:text}}</small>
+  </div>
+  <div class="demo">
+<!-- component:text -->
+<!-- {"name":"Văn bản","status":"planned"} -->
+<style>
+.sc-text{color:#0F172A;max-width:60ch;overflow-wrap:anywhere;font-size:1rem;line-height:1.6;margin:0}
+</style>
+<p class="sc-text">Nhóm đã xử lý 1.250 yêu cầu tính đến ngày <time datetime="2026-12-14">14/12/2026</time>.</p>
+<!-- /component:text -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs text</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:text}}</code></pre></details>
+</section>
+<h2 class="section-title">Biểu mẫu</h2>
+<section class="item" id="dropdown" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#dropdown">Danh sách thả xuống</a></h3>
+    <small>dropdown</small>
+    <span class="state" data-state="{{STATUS:dropdown}}">{{STATUS:dropdown}}</span>
+    <small>{{SOURCE:dropdown}}</small>
+  </div>
+  <div class="demo">
+<!-- component:dropdown -->
+<!-- {"name":"Danh sách thả xuống","status":"planned"} -->
+<style>
+.sc-select{display:grid;gap:8px;max-width:25rem;font-size:.875rem;color:#0F172A;font-weight:600}
+.sc-select :is(input,select,textarea){min-width:0;width:100%;box-sizing:border-box;color:inherit;font:400 1rem/1.5 Inter,system-ui,sans-serif;padding:8px;border:1px solid #64748B;background:#FFFFFF;border-radius:6px}
+.sc-select :is(input,select,textarea):hover{border-color:#2563EB}
+.sc-select :focus-visible{outline:2px solid #2563EB;outline-offset:4px}
+.sc-select :disabled{background:#F8FAFC;cursor:not-allowed}
+.sc-select [aria-invalid=true]{border-color:#DC2626}
+.sc-select span{font-weight:400}
+</style>
+<label class="sc-select">Trạng thái<select name="status"><option value="all">Tất cả trạng thái</option><option value="active">Đang làm</option><option value="review">Chờ duyệt</option><option value="done">Hoàn tất</option><option value="paused">Tạm dừng</option></select></label>
+<!-- /component:dropdown -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs dropdown</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:dropdown}}</code></pre></details>
+</section>
+<section class="item" id="text-input" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#text-input">Ô nhập văn bản</a></h3>
+    <small>text-input</small>
+    <span class="state" data-state="{{STATUS:text-input}}">{{STATUS:text-input}}</span>
+    <small>{{SOURCE:text-input}}</small>
+  </div>
+  <div class="demo">
+<!-- component:text-input -->
+<!-- {"name":"Ô nhập văn bản","status":"planned"} -->
+<style>
+.sc-input{display:grid;gap:8px;max-width:25rem;font-size:.875rem;color:#0F172A;font-weight:600}
+.sc-input :is(input,select,textarea){min-width:0;width:100%;box-sizing:border-box;color:inherit;font:400 1rem/1.5 Inter,system-ui,sans-serif;padding:8px;border:1px solid #64748B;background:#FFFFFF;border-radius:6px}
+.sc-input :is(input,select,textarea):hover{border-color:#2563EB}
+.sc-input :focus-visible{outline:2px solid #2563EB;outline-offset:4px}
+.sc-input :disabled{background:#F8FAFC;cursor:not-allowed}
+.sc-input [aria-invalid=true]{border-color:#DC2626}
+.sc-input span{font-weight:400}
+</style>
+<label class="sc-input">Tên dự án<input name="project" type="text" placeholder="Nhập tên dự án" required maxlength="80" aria-describedby="project-hint"><span id="project-hint">Dùng từ 1 đến 80 ký tự.</span></label>
+<!-- /component:text-input -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs text-input</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:text-input}}</code></pre></details>
+</section>
+<section class="item" id="text-area" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#text-area">Vùng nhập văn bản</a></h3>
+    <small>text-area</small>
+    <span class="state" data-state="{{STATUS:text-area}}">{{STATUS:text-area}}</span>
+    <small>{{SOURCE:text-area}}</small>
+  </div>
+  <div class="demo">
+<!-- component:text-area -->
+<!-- {"name":"Vùng nhập văn bản","status":"planned"} -->
+<style>
+.sc-area{display:grid;gap:8px;max-width:25rem;font-size:.875rem;color:#0F172A;font-weight:600}
+.sc-area :is(input,select,textarea){min-width:0;width:100%;box-sizing:border-box;color:inherit;font:400 1rem/1.5 Inter,system-ui,sans-serif;padding:8px;border:1px solid #64748B;background:#FFFFFF;border-radius:6px}
+.sc-area :is(input,select,textarea):hover{border-color:#2563EB}
+.sc-area :focus-visible{outline:2px solid #2563EB;outline-offset:4px}
+.sc-area :disabled{background:#F8FAFC;cursor:not-allowed}
+.sc-area [aria-invalid=true]{border-color:#DC2626}
+.sc-area span{font-weight:400}
+.sc-area textarea{resize:vertical}
+</style>
+<label class="sc-area">Mô tả<textarea name="description" rows="3" maxlength="240" placeholder="Mục tiêu của dự án"></textarea></label>
+<!-- /component:text-area -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs text-area</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:text-area}}</code></pre></details>
+</section>
+<section class="item" id="multi-select" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#multi-select">Chọn nhiều mục</a></h3>
+    <small>multi-select</small>
+    <span class="state" data-state="{{STATUS:multi-select}}">{{STATUS:multi-select}}</span>
+    <small>{{SOURCE:multi-select}}</small>
+  </div>
+  <div class="demo">
+<!-- component:multi-select -->
+<!-- {"name":"Chọn nhiều mục","status":"planned"} -->
+<style>
+.sc-multi{display:grid;gap:8px;max-width:25rem;font-size:.875rem;color:#0F172A;font-weight:600}
+.sc-multi :is(input,select,textarea){min-width:0;width:100%;box-sizing:border-box;color:inherit;font:400 1rem/1.5 Inter,system-ui,sans-serif;padding:8px;border:1px solid #64748B;background:#FFFFFF;border-radius:6px}
+.sc-multi :is(input,select,textarea):hover{border-color:#2563EB}
+.sc-multi :focus-visible{outline:2px solid #2563EB;outline-offset:4px}
+.sc-multi :disabled{background:#F8FAFC;cursor:not-allowed}
+.sc-multi [aria-invalid=true]{border-color:#DC2626}
+.sc-multi span{font-weight:400}
+</style>
+<label class="sc-multi">Nhóm phụ trách<select multiple name="teams" size="3" aria-describedby="teams-hint"><option selected>Thiết kế</option><option>Kỹ thuật</option><option selected>Nội dung</option></select><span id="teams-hint">Giữ Ctrl hoặc ⌘ khi chọn nhiều nhóm trên máy tính.</span></label>
+<!-- /component:multi-select -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs multi-select</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:multi-select}}</code></pre></details>
+</section>
+<section class="item" id="auto-complete" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#auto-complete">Tự động gợi ý</a></h3>
+    <small>auto-complete</small>
+    <span class="state" data-state="{{STATUS:auto-complete}}">{{STATUS:auto-complete}}</span>
+    <small>{{SOURCE:auto-complete}}</small>
+  </div>
+  <div class="demo">
+<!-- component:auto-complete -->
+<!-- {"name":"Tự động gợi ý","status":"planned"} -->
+<style>
+.sc-suggest{display:grid;gap:8px;max-width:25rem;font-size:.875rem;color:#0F172A;font-weight:600}
+.sc-suggest :is(input,select,textarea){min-width:0;width:100%;box-sizing:border-box;color:inherit;font:400 1rem/1.5 Inter,system-ui,sans-serif;padding:8px;border:1px solid #64748B;background:#FFFFFF;border-radius:6px}
+.sc-suggest :is(input,select,textarea):hover{border-color:#2563EB}
+.sc-suggest :focus-visible{outline:2px solid #2563EB;outline-offset:4px}
+.sc-suggest :disabled{background:#F8FAFC;cursor:not-allowed}
+.sc-suggest [aria-invalid=true]{border-color:#DC2626}
+.sc-suggest span{font-weight:400}
+</style>
+<label class="sc-suggest">Tìm thành viên<input name="member" type="search" list="sc-members" placeholder="Nhập tên"><datalist id="sc-members"><option value="Linh Đỗ"></option><option value="Tuấn Phạm"></option><option value="An Nguyễn"></option></datalist></label>
+<!-- /component:auto-complete -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs auto-complete</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:auto-complete}}</code></pre></details>
+</section>
+<h2 class="section-title">Hành động</h2>
+<section class="item" id="button-primary" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#button-primary">Nút chính</a></h3>
+    <small>button-primary</small>
+    <span class="state" data-state="{{STATUS:button-primary}}">{{STATUS:button-primary}}</span>
+    <small>{{SOURCE:button-primary}}</small>
+  </div>
+  <div class="demo">
+<!-- component:button-primary -->
+<!-- {"name":"Nút chính","status":"planned"} -->
+<style>
+.sc-button-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .875rem/1.5 Inter,system-ui,sans-serif;border-radius:6px;color:#FFFFFF;background:#2563EB;border:1px solid #2563EB;padding:8px 16px;cursor:pointer}
+.sc-button-primary:enabled:hover{background:color-mix(in srgb,#2563EB 85%,#0F172A)}
+.sc-button-primary:enabled:active{background:#0F172A;color:#FFFFFF}
+.sc-button-primary:focus-visible{outline:2px solid #2563EB;outline-offset:4px}
+.sc-button-primary:is(:disabled,[aria-busy=true]){background:#E2E8F0;color:#0F172A;border-color:#E2E8F0;cursor:not-allowed}
+</style>
+<button class="sc-button-primary" type="button" popovertarget="sc-create"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M1 8h14M8 1v14" stroke="currentColor" stroke-width="2"/></svg>Tạo dự án</button>
+<!-- /component:button-primary -->
+  </div>
+  <p class="note">Mẫu mở hộp thoại của trang. Đặt popovertarget theo ID hộp thoại của ứng dụng.</p>
+  <div class="cmd"><code>node scripts/get-component.mjs button-primary</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:button-primary}}</code></pre></details>
+</section>
+<section class="item" id="button-secondary" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#button-secondary">Nút phụ</a></h3>
+    <small>button-secondary</small>
+    <span class="state" data-state="{{STATUS:button-secondary}}">{{STATUS:button-secondary}}</span>
+    <small>{{SOURCE:button-secondary}}</small>
+  </div>
+  <div class="demo" inert>
+<!-- component:button-secondary -->
+<!-- {"name":"Nút phụ","status":"planned"} -->
+<style>
+.sc-button-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .875rem/1.5 Inter,system-ui,sans-serif;border-radius:6px;color:#0F172A;background:#FFFFFF;border:1px solid #64748B;padding:8px 16px;cursor:pointer}
+.sc-button-secondary:enabled:hover{background:#F8FAFC}
+.sc-button-secondary:enabled:active{background:#0F172A;color:#FFFFFF}
+.sc-button-secondary:focus-visible{outline:2px solid #2563EB;outline-offset:4px}
+.sc-button-secondary:is(:disabled,[aria-busy=true]){background:#E2E8F0;color:#0F172A;border-color:#E2E8F0;cursor:not-allowed}
+</style>
+<button class="sc-button-secondary" type="button">Hủy</button>
+<!-- /component:button-secondary -->
+  </div>
+  <p class="note">Nối nút với thao tác hủy trong biểu mẫu của ứng dụng.</p>
+  <div class="cmd"><code>node scripts/get-component.mjs button-secondary</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:button-secondary}}</code></pre></details>
+</section>
+<section class="item" id="popup-menu" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#popup-menu">Menu bật lên</a></h3>
+    <small>popup-menu</small>
+    <span class="state" data-state="{{STATUS:popup-menu}}">{{STATUS:popup-menu}}</span>
+    <small>{{SOURCE:popup-menu}}</small>
+  </div>
+  <div class="demo">
+<!-- component:popup-menu -->
+<!-- {"name":"Menu bật lên","status":"planned"} -->
+<style>
+.sc-menu{width:min(100%,16rem);color:#0F172A}
+.sc-menu summary{cursor:pointer;font-weight:600}
+.sc-menu nav{display:grid;gap:4px;border:1px solid #E2E8F0;padding:8px;border-radius:10px;margin-top:8px;background:#FFFFFF}
+.sc-menu a{padding:8px;color:inherit;text-decoration:none}
+.sc-menu a:hover{color:#2563EB;background:#F8FAFC}
+</style>
+<details class="sc-menu"><summary>Thao tác</summary><nav aria-label="Thao tác với dự án"><a href="#card">Xem dự án</a><a href="#list">Xem thành viên</a></nav></details>
+<!-- /component:popup-menu -->
+  </div>
+  <p class="note">Dùng phím Enter để mở và đóng. Bổ sung phím Escape khi tích hợp menu của ứng dụng.</p>
+  <div class="cmd"><code>node scripts/get-component.mjs popup-menu</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:popup-menu}}</code></pre></details>
+</section>
+<h2 class="section-title">Phản hồi</h2>
+<section class="item" id="toastr" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#toastr">Thông báo nhanh</a></h3>
+    <small>toastr</small>
+    <span class="state" data-state="{{STATUS:toastr}}">{{STATUS:toastr}}</span>
+    <small>{{SOURCE:toastr}}</small>
+  </div>
+  <div class="demo">
+<!-- component:toastr -->
+<!-- {"name":"Thông báo nhanh","status":"planned"} -->
+<style>
+.sc-toast{display:flex;align-items:center;gap:8px;max-width:25rem;background:#0F172A;color:#FFFFFF;padding:16px;border-radius:10px}
+.sc-toast svg{flex:none}
+</style>
+<div class="sc-toast" role="status"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#16A34A"/><path d="m6 12 4 4 8-8" fill="none" stroke="#FFFFFF" stroke-width="2"/></svg>Đã lưu thay đổi.</div>
+<!-- /component:toastr -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs toastr</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:toastr}}</code></pre></details>
+</section>
+<section class="item" id="modal-dialog" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#modal-dialog">Hộp thoại</a></h3>
+    <small>modal-dialog</small>
+    <span class="state" data-state="{{STATUS:modal-dialog}}">{{STATUS:modal-dialog}}</span>
+    <small>{{SOURCE:modal-dialog}}</small>
+  </div>
+  <div class="demo" inert>
+<!-- component:modal-dialog -->
+<!-- {"name":"Hộp thoại","status":"planned"} -->
+<style>
+.sc-dialog{box-sizing:border-box;width:min(26rem,100%);padding:24px;border:1px solid #E2E8F0;border-radius:16px;background:#FFFFFF;color:#0F172A}
+.sc-dialog h3{margin:0;font-size:1.25rem}
+.sc-dialog footer{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.sc-dialog button{border-radius:6px;font:inherit;background:#FFFFFF;border:1px solid #64748B;padding:8px 16px;cursor:pointer;color:inherit}
+.sc-dialog button:last-child{background:#2563EB;color:#FFFFFF;border-color:#2563EB}
+.sc-dialog button:hover{outline:2px solid #2563EB;outline-offset:4px}
+</style>
+<div class="sc-dialog" role="dialog" aria-label="Tạo dự án">
+  <h3>Tạo dự án</h3><p>Bắt đầu với một dự án trống?</p>
+  <footer><button type="button">Hủy</button><button type="button">Tạo mới</button></footer>
+</div>
+<!-- /component:modal-dialog -->
+  </div>
+  <p class="note">Hình minh họa tĩnh. Khi tích hợp, dùng dialog.showModal(), hỗ trợ Escape và trả focus về nút đã mở.</p>
+  <div class="cmd"><code>node scripts/get-component.mjs modal-dialog</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:modal-dialog}}</code></pre></details>
+</section>
+<h2 class="section-title">Dữ liệu</h2>
+<section class="item" id="card" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#card">Thẻ dự án</a></h3>
+    <small>card</small>
+    <span class="state" data-state="{{STATUS:card}}">{{STATUS:card}}</span>
+    <small>{{SOURCE:card}}</small>
+  </div>
+  <div class="demo">
+<!-- component:card -->
+<!-- {"name":"Thẻ dự án","status":"planned"} -->
+<style>
+.sc-card{max-width:22rem;padding:24px;border:1px solid #E2E8F0;border-radius:16px;color:#0F172A;background:#FFFFFF}
+.sc-card h3{margin:0;font-size:1.25rem}
+.sc-card a{color:#2563EB;text-underline-offset:4px}
+</style>
+<article class="sc-card"><h3>Nhận diện thương hiệu</h3><p>Thiết kế biểu tượng và bộ màu cho ứng dụng.</p><a href="#table">Xem tiến độ →</a></article>
+<!-- /component:card -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs card</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:card}}</code></pre></details>
+</section>
+<section class="item" id="table" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#table">Bảng dữ liệu</a></h3>
+    <small>table</small>
+    <span class="state" data-state="{{STATUS:table}}">{{STATUS:table}}</span>
+    <small>{{SOURCE:table}}</small>
+  </div>
+  <div class="demo">
+<!-- component:table -->
+<!-- {"name":"Bảng dữ liệu","status":"planned"} -->
+<style>
+.sc-table{container-type:inline-size;overflow:auto;color:#0F172A;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px}
+.sc-table table{border-collapse:collapse;width:100%;text-align:left;font:400 .875rem/1.5 Inter,system-ui,sans-serif}
+.sc-table :is(th,td){padding:16px;white-space:nowrap}
+.sc-table thead{background:#F8FAFC}
+.sc-table th{font-weight:600}
+.sc-table tbody tr{border-top:1px solid #E2E8F0}
+.sc-table tbody tr:hover{background:#F8FAFC}
+.sc-table svg{display:inline-block;vertical-align:middle;margin-right:8px}
+.sc-table span{display:inline-flex;align-items:center;gap:8px;color:#0F172A;border-radius:16px;background:#F8FAFC;padding:4px 8px}
+.sc-table span::before{content:"";width:8px;height:8px;border-radius:50%;background:#64748B}
+.sc-table [data-stage=active] span::before{background:#2563EB}
+.sc-table [data-stage=done] span::before{background:#16A34A}
+.sc-table progress{width:5rem;height:8px;border:0;border-radius:6px;overflow:hidden;vertical-align:middle;background:#E2E8F0;accent-color:#2563EB;margin-right:8px}
+.sc-table progress::-webkit-progress-bar{background:#E2E8F0}
+.sc-table progress::-webkit-progress-value{background:#2563EB}
+.sc-table [data-stage=done] progress::-webkit-progress-value{background:#16A34A}
+@container (max-width:43rem){
+  .sc-table :is(th,td){padding:8px}
+  .sc-table progress{width:3rem}
+}
+@container (max-width:37rem){
+  .sc-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .sc-table :is(table,tbody){display:block}
+  .sc-table tbody tr{display:grid;grid-template-columns:1fr auto;align-items:center;padding:8px;gap:8px}
+  .sc-table tbody tr:first-child{border:0}
+  .sc-table :is(th,td){padding:0;white-space:normal;overflow-wrap:anywhere}
+  .sc-table td:last-child{white-space:nowrap}
+  .sc-table svg{width:24px;height:24px}
+}
+@container (max-width:16rem){
+  .sc-table tbody tr{grid-template-columns:1fr}
+}
+</style>
+<div class="sc-table" tabindex="0" role="region" aria-label="Tiến độ các dự án">
+  <table aria-label="Dự án">
+    <thead><tr><th scope="col">Dự án</th><th scope="col">Phụ trách</th><th scope="col">Trạng thái</th><th scope="col">Tiến độ</th></tr></thead>
+    <tbody>
+      <tr data-stage="active">
+        <th scope="row"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#2563EB"/><path d="m18 8 10 10-10 10-10-10Z" fill="none" stroke="#FFFFFF" stroke-width="2"/><circle cx="18" cy="18" r="3" fill="#FFFFFF"/></svg>Ứng dụng di động</th>
+        <td>Linh Đỗ</td><td><span>Đang làm</span></td><td><progress aria-label="Ứng dụng di động" value="64" max="100"></progress>64%</td>
+      </tr>
+      <tr data-stage="review">
+        <th scope="row"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#0F172A"/><path d="M9 24 18 8l9 16M13 24l5-9 5 9" fill="none" stroke="#FFFFFF" stroke-width="2"/></svg>Trang giới thiệu</th>
+        <td>Tuấn Phạm</td><td><span>Chờ duyệt</span></td><td><progress aria-label="Trang giới thiệu" value="90" max="100"></progress>90%</td>
+      </tr>
+      <tr data-stage="done">
+        <th scope="row"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#16A34A"/><path d="M9 18a9 9 0 0 1 18 0H9Zm0 2a9 8 0 0 0 18 0H9Z" fill="#FFFFFF"/></svg>Nhận diện thương hiệu</th>
+        <td>An Nguyễn</td><td><span>Hoàn tất</span></td><td><progress aria-label="Nhận diện thương hiệu" value="100" max="100"></progress>100%</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<!-- /component:table -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs table</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:table}}</code></pre></details>
+</section>
+<section class="item" id="list" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#list">Danh sách</a></h3>
+    <small>list</small>
+    <span class="state" data-state="{{STATUS:list}}">{{STATUS:list}}</span>
+    <small>{{SOURCE:list}}</small>
+  </div>
+  <div class="demo">
+<!-- component:list -->
+<!-- {"name":"Danh sách","status":"planned"} -->
+<style>
+.sc-list{padding:0;margin:0;list-style:none;max-width:25rem;color:#0F172A}
+.sc-list li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0}
+.sc-list li+li{border-top:1px solid #E2E8F0}
+.sc-list span{font-size:.875rem}
+</style>
+<ul class="sc-list" role="list"><li>Linh Đỗ <span>Thiết kế</span></li><li>Tuấn Phạm <span>Kỹ thuật</span></li><li>An Nguyễn <span>Nội dung</span></li></ul>
+<!-- /component:list -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs list</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:list}}</code></pre></details>
+</section>
+<h2 class="section-title">Nền tảng</h2>
+<section class="item" id="background" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#background">Màu nền</a></h3>
+    <small>background</small>
+    <span class="state" data-state="{{STATUS:background}}">{{STATUS:background}}</span>
+    <small>{{SOURCE:background}}</small>
+  </div>
+  <div class="demo">
+<!-- component:background -->
+<!-- {"name":"Màu nền","status":"planned"} -->
+<style>
+.sc-bg{display:flex;flex-wrap:wrap;gap:8px}
+.sc-bg div{flex:1 1 8rem;padding:24px;border-radius:10px;border:1px solid #E2E8F0;background:#FFFFFF;color:#0F172A}
+.sc-bg div:nth-child(2){background:#F8FAFC}
+.sc-bg div:last-child{background:#0F172A;color:#FFFFFF}
+</style>
+<div class="sc-bg"><div>Surface</div><div>Muted</div><div>Inverse</div></div>
+<!-- /component:background -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs background</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:background}}</code></pre></details>
+</section>
+<section class="item" id="border" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#border">Đường viền</a></h3>
+    <small>border</small>
+    <span class="state" data-state="{{STATUS:border}}">{{STATUS:border}}</span>
+    <small>{{SOURCE:border}}</small>
+  </div>
+  <div class="demo">
+<!-- component:border -->
+<!-- {"name":"Đường viền","status":"planned"} -->
+<style>
+.sc-lines{display:flex;gap:16px;flex-wrap:wrap;color:#0F172A}
+.sc-lines div{padding:16px;border:1px solid #E2E8F0;border-radius:10px}
+.sc-lines div:nth-child(2){border-color:#64748B}
+.sc-lines div:last-child{border-color:#DC2626}
+</style>
+<div class="sc-lines"><div>Khung</div><div>Trường nhập</div><div>Có lỗi</div></div>
+<!-- /component:border -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs border</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:border}}</code></pre></details>
+</section>
+<section class="item" id="active-state" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#active-state">Trạng thái chọn</a></h3>
+    <small>active-state</small>
+    <span class="state" data-state="{{STATUS:active-state}}">{{STATUS:active-state}}</span>
+    <small>{{SOURCE:active-state}}</small>
+  </div>
+  <div class="demo">
+<!-- component:active-state -->
+<!-- {"name":"Trạng thái chọn","status":"planned"} -->
+<style>
+.sc-current{display:flex;gap:16px;flex-wrap:wrap;border-bottom:1px solid #E2E8F0}
+.sc-current a{padding:8px;color:#0F172A;text-decoration:none}
+.sc-current a:hover{background:#F8FAFC}
+.sc-current [aria-current]{border-bottom:2px solid #2563EB;color:#2563EB;font-weight:600}
+</style>
+<nav class="sc-current" aria-label="Nội dung"><a href="#card" aria-current="page">Tổng quan</a><a href="#list">Thành viên</a></nav>
+<!-- /component:active-state -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs active-state</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:active-state}}</code></pre></details>
+</section>
+<section class="item" id="responsive-size" tabindex="-1">
+  <div class="caption">
+    <h3><a href="#responsive-size">Kích thước màn hình</a></h3>
+    <small>responsive-size</small>
+    <span class="state" data-state="{{STATUS:responsive-size}}">{{STATUS:responsive-size}}</span>
+    <small>{{SOURCE:responsive-size}}</small>
+  </div>
+  <div class="demo">
+<!-- component:responsive-size -->
+<!-- {"name":"Kích thước màn hình","status":"planned"} -->
+<style>
+.sc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sc-grid div{padding:16px;background:#F8FAFC;color:#0F172A;border:1px solid #E2E8F0;border-radius:10px}
+@media(max-width:64rem){.sc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:40rem){.sc-grid{grid-template-columns:1fr}}
+</style>
+<div class="sc-grid"><div>Điện thoại · 360 px</div><div>Máy tính bảng · 768 px</div><div>Máy tính · 1440 px</div></div>
+<!-- /component:responsive-size -->
+  </div>
+  <div class="cmd"><code>node scripts/get-component.mjs responsive-size</code></div>
+  <details class="source"><summary>Xem HTML và CSS</summary><pre tabindex="0"><code>{{CODE:responsive-size}}</code></pre></details>
+</section>
+<section class="cli" id="cli">
+  <h2 class="section-title">Tra cứu CLI</h2>
+  <p>Chạy tại thư mục dự án. Thay <code>button-primary</code> bằng tag của mẫu bạn cần.</p>
+  <pre><code>node scripts/get-component.mjs button-primary
+speccraft component get button-primary --json</code></pre>
+  <p class="note">Nếu chỉ mục đã cũ, chạy <code>speccraft component build</code> rồi thử lại.</p>
+</section>
+</main>
+</div>
+</body>
+</html>

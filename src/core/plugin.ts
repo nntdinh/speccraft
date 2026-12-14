@@ -8,6 +8,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { COMMON_RULE_FILES, RULE_FILES } from "./rules.js";
 import os from "node:os";
 import path from "node:path";
 import { getPluginDir, getTemplatesDir } from "./paths.js";
@@ -36,11 +37,6 @@ export interface InstallPluginResult {
   webkit: boolean;
   installations: TargetInstallDetail[];
 }
-
-const WEBKIT_RULE_FILES = [
-  "backend-architecture.md",
-  "frontend-architecture.md",
-] as const;
 
 export const SPECCRAFT_AGENTS_START = "<!-- speccraft:start -->";
 export const SPECCRAFT_AGENTS_END = "<!-- speccraft:end -->";
@@ -97,30 +93,17 @@ function writeBundledRules(destRulesDir: string, webkit: boolean): string[] {
 
   const includedRules: string[] = ["AGENTS.md"];
 
-  // Always include default Project Constitution rule in installed plugin
-  const constitutionTpl = path.join(
-    getTemplatesDir(),
-    "rules",
-    "constitution.md"
-  );
-  if (existsSync(constitutionTpl)) {
-    const rendered = renderPluginRule(readFileSync(constitutionTpl, "utf8"));
-    writeFileSync(path.join(destRulesDir, "constitution.md"), rendered, "utf8");
-    includedRules.push("constitution.md");
-  }
-
-  // Optional WebKit preset: include Backend & Frontend architecture rules
-  if (webkit) {
-    const webkitDir = path.join(getTemplatesDir(), "presets", "webkit");
-    for (const fileName of WEBKIT_RULE_FILES) {
-      const tplPath = path.join(webkitDir, fileName);
-      if (!existsSync(tplPath)) {
-        throw new Error(`WebKit rule template not found at ${tplPath}`);
-      }
-      const rendered = renderPluginRule(readFileSync(tplPath, "utf8"));
-      writeFileSync(path.join(destRulesDir, fileName), rendered, "utf8");
-      includedRules.push(fileName);
+  const bundle = (folder: string, names: string[]) => {
+    for (const name of names) {
+      const template = readFileSync(path.join(getTemplatesDir(), folder, name), "utf8");
+      writeFileSync(path.join(destRulesDir, name), renderPluginRule(template), "utf8");
+      includedRules.push(name);
     }
+  };
+
+  bundle("rules", [RULE_FILES.general, ...COMMON_RULE_FILES]);
+  if (webkit) {
+    bundle("presets/webkit", [RULE_FILES.backend, RULE_FILES.frontend]);
   }
 
   return includedRules;

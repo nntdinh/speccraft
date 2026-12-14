@@ -16,6 +16,8 @@ export interface InitPromptResult {
 
 const SCOPE_LABELS: Record<RuleScope, string> = {
   general: "Project Constitution",
+  engineering: "Engineering Principles",
+  behaviour: "Behaviour Guidelines",
   backend: "Backend System Architecture",
   frontend: "Frontend System Architecture",
   design: "Design Guideline",

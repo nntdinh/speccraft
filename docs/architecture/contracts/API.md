@@ -6,7 +6,8 @@
 
 | Method / Event | Path / Name | Request | Response | Auth | Module |
 | --- | --- | --- | --- | --- | --- |
-| `GET` | `/api/health` | — | `{ status: "ok" }` | Public | `core` |
+| `GET`, `HEAD` | `/`, `/index.html` | Local preview | HTML page or headers, 404 for other paths | Loopback only | [Component preview](../../design/DESIGN.md) |
 
 ## Module Contracts Directory
+- [CLI and Git operations](../../modules/cli/MODULE.md) and [component data formats](../../modules/schemas/MODULE.md) are local interfaces.
 - See [docs/modules/README.md](../../modules/README.md) for the full list of per-module `MODULE.md` contracts.

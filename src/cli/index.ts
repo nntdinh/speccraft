@@ -9,7 +9,6 @@ cli.command("install-plugin")
   .description("Install SpecCraft workflow skills and Caveman writing style")
   .option("--target <agent>", "antigravity, codex or all", "antigravity")
   .option("--dest <directory>", "Override the agent home for one target")
-  .option("--webkit", "Use .NET and Angular architecture templates")
   .action(options => {
     try {
       for (const {dir, backup, retired} of installPlugin(options)) {

@@ -30,9 +30,9 @@ function managedRules(file: string, antigravity: boolean) {
   }
 }
 
-interface Options { target?: string; dest?: string; webkit?: boolean }
+interface Options { target?: string; dest?: string }
 
-export function installPlugin({ target = "antigravity", dest, webkit }: Options = {}) {
+export function installPlugin({ target = "antigravity", dest }: Options = {}) {
   const tokens = join(root, "templates/onboard/.speccraft/design/tokens.json");
   DesignTokensSchema.parse(JSON.parse(readFileSync(tokens, "utf8")));
   const homes = new Map([
@@ -60,9 +60,8 @@ export function installPlugin({ target = "antigravity", dest, webkit }: Options 
       }
     }
     for (const name of skills) include(join(source,"skills",name), join("skills",name));
-    const assets = "skills/speccraft-onboard/assets";
-    include(join(root,"templates/onboard"), assets);
-    if (webkit) include(join(root,"templates/presets/webkit"), join(assets,".speccraft/rules"));
+    include(join(root,"templates/onboard"), "skills/speccraft-onboard/assets");
+    include(join(root,"templates/presets"), "skills/speccraft-onboard/presets");
     include(join(root,"templates/change"), "skills/speccraft-plan/assets");
     include(join(root,"templates/module"), "skills/speccraft-implement/assets");
     return applyUpgrade(dir, antigravity, files);

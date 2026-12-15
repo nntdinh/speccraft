@@ -19,7 +19,7 @@ it("rejects unknown targets and ambiguous destinations", () => {
 
 it.each(["codex", "antigravity"])("installs workflow skills and default Caveman style on %s", target => {
   const dest = fixture(onTestFinished);
-  installPlugin({target, dest, webkit:true});
+  installPlugin({target, dest});
   const skills = join(dest,"skills");
   expect(readdirSync(skills).sort()).toEqual(["speccraft-caveman","speccraft-implement","speccraft-onboard","speccraft-plan"]);
   const rules = join(dest, target === "codex" ? "AGENTS.md" : "rules/AGENTS.md");
@@ -27,7 +27,7 @@ it.each(["codex", "antigravity"])("installs workflow skills and default Caveman 
   expect(readFileSync(join(skills, "speccraft-caveman/SKILL.md"), "utf8"))
     .toBe(readFileSync("plugin/skills/speccraft-caveman/SKILL.md", "utf8"));
   const onboard = join(skills, "speccraft-onboard/onboard.mjs");
-  const run = () => spawnSync(process.execPath, [onboard, "New app"], {cwd:dest, encoding:"utf8"});
+  const run = () => spawnSync(process.execPath, [onboard, "New app", "web", "webkit"], {cwd:dest, encoding:"utf8"});
   expect(run().status).toBe(0);
   const read = (file:string) => readFileSync(join(dest,file), "utf8");
   expect(read(".speccraft/config.yaml")).toContain("mode: local");
@@ -39,6 +39,52 @@ it.each(["codex", "antigravity"])("installs workflow skills and default Caveman 
   expect(read("skills/speccraft-implement/assets/MODULE.md")).toMatch(/User stories[\s\S]*mermaid/);
   expect(run().stdout).toBe("");
   expect(existsSync(join(dest,"docs/product"))).toBe(false);
+});
+
+it("keeps project profiles separate on one install", () => {
+  const dest = fixture(onTestFinished);
+  installPlugin({target:"codex", dest});
+  const helper = join(dest,"skills/speccraft-onboard/onboard.mjs");
+  for (const [profile, layers] of Object.entries({
+    web:[], frontend:[], backend:[], webkit:[],
+    mobile:["mobile"], desktop:["desktop"], cli:["cli"]
+  })) {
+    const cwd = fixture(onTestFinished);
+    const run = (...args:string[]) => spawnSync(process.execPath,[helper,"Demo",...args],{cwd,encoding:"utf8"});
+    const dir = join(cwd,".speccraft");
+    expect(run().status).toBe(1);
+    expect(run("bogus").status).toBe(1);
+    expect(existsSync(dir)).toBe(false);
+    expect(run(profile).status).toBe(0);
+    const ui = !["backend","cli"].includes(profile);
+    const rules = join(dir,"rules");
+    expect(readdirSync(rules).sort()).toEqual(["constitution.md","engineering-principles.md",
+      "behaviour-guideline.md", ...layers.map(x=>x+"-architecture.md"), ...(ui?["design-guideline.md"]:[])].sort());
+    expect(existsSync(join(dir,"design/tokens.json"))).toBe(ui);
+    expect(existsSync(join(dir,"design/components.html"))).toBe(["frontend","web","webkit"].includes(profile));
+    for (const file of readdirSync(rules)) {
+      if (file.includes("architecture")) expect(readFileSync(join(rules,file),"utf8")).not.toMatch(/Angular|\.NET/);
+    }
+    writeFileSync(join(rules,"constitution.md"),"Keep");
+    const repeat = run();
+    expect(repeat.status).toBe(0);
+    expect(repeat.stdout).toBe("");
+    expect(run(profile === "cli" ? "web" : "cli").status).toBe(1);
+    if (profile === "web") {
+      expect(run(profile,"backend").status).toBe(0);
+      expect(existsSync(join(rules,"backend-architecture.md"))).toBe(true);
+      expect(existsSync(join(rules,"frontend-architecture.md"))).toBe(false);
+      expect(run(profile,"frontend").status).toBe(0);
+      expect(existsSync(join(rules,"frontend-architecture.md"))).toBe(true);
+    } else if (profile === "cli") {
+      expect(run(profile,"backend").status).toBe(1);
+    }
+    expect(readFileSync(join(rules,"constitution.md"),"utf8")).toBe("Keep");
+    const config = join(dir,"config.yaml");
+    writeFileSync(config,"projectName: Legacy");
+    expect(run(profile).status).toBe(0);
+    expect(readFileSync(config,"utf8")).toBe("projectName: Legacy");
+  }
 });
 
 it("does not overwrite malformed instruction blocks", ({onTestFinished}) => {

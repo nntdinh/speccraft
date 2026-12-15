@@ -47,6 +47,7 @@ test("only install-plugin is public, user instructions survive re-install", t =>
   for (const cmd of ["init","plan","onboard","preview","status","archive","devops","component","rule","validate","context"]) {
     assert.match(fail(cli, cmd), /unknown command/);
   }
+  assert.match(fail(cli,"install-plugin","--webkit","--dest",join(cwd,"agent")), /unknown option/);
   write("agent/AGENTS.md", "My rules");
   const install = () => node(cli, "install-plugin", "--target", "codex", "--dest", join(cwd,"agent"));
   install();
@@ -62,10 +63,10 @@ test("installed skills onboard existing code and resume one two-file plan", t =>
   const plan="agent/skills/speccraft-plan/plan.mjs";
   write("docs/INDEX.md","Custom index");
   write("compose.yaml","services: {}");
-  node(onboard);
+  node(onboard,"Demo","web");
   assert.match(read(".speccraft/config.yaml"), /docker compose/);
   assert.equal(read(".speccraft/design/components.html").match(/<!-- component:/g).length,24);
-  assert.equal(readdirSync(join(cwd,".speccraft/rules")).length,6);
+  assert.equal(readdirSync(join(cwd,".speccraft/rules")).length,4);
   write(".speccraft/rules/constitution.md","Team rules");
   node(onboard);
   assert.equal(read("docs/INDEX.md"),"Custom index");

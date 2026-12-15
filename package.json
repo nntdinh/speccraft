@@ -31,6 +31,7 @@
   "files": [
     "dist/cli/index.js",
     "dist/core/plugin.js",
+    "dist/core/upgrade.js",
     "dist/schemas/tokens.js",
     "templates/onboard",
     "templates/change",

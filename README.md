@@ -14,7 +14,9 @@ node dist/cli/index.js install-plugin --target codex
 
 The installed CLI exposes only `speccraft install-plugin`. Choose `--target codex`, `antigravity` (default) or `all`. Use `--dest <directory>` for an isolated single-target install. Add `--webkit` for .NET and Angular architecture templates.
 
-Reload your agent after installing. Codex uses CODEX_HOME or ~/.codex. Antigravity uses ~/.gemini/config/plugins/speccraft. The installer updates managed instructions and four skills. It leaves unrelated files and old skill directories alone.
+Reload your agent after installing. Codex uses CODEX_HOME or ~/.codex. Antigravity uses ~/.gemini/config/plugins/speccraft. The installer updates managed instructions and four skills. It retires known older SpecCraft skills and Antigravity workflows. Personal skills and instructions outside the managed block stay in place.
+
+On upgrade, the CLI prints a backup path under `.speccraft-backups/install-*` in the target home. Changed files and retired entries retain their relative paths. Copy back the edits you need. Reinstalling identical files creates no new backup. Existing project folders are untouched.
 
 ## Use in chat
 

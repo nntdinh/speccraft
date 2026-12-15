@@ -1,10 +1,10 @@
 # Cli
 
 ## User story
-As a developer I want one command to install all three skills.
+As a developer I want one command to install four skills and retire older versions.
 
 ## Acceptance criteria
-Help shows only install-plugin. Unknown commands and invalid targets return a nonzero exit code.
+Help shows only install-plugin. Output includes the backup folder when files change. Unknown commands and invalid targets return a nonzero exit code.
 
 ## Workflow
 ```mermaid

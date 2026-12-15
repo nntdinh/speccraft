@@ -12,7 +12,10 @@ cli.command("install-plugin")
   .option("--webkit", "Use .NET and Angular architecture templates")
   .action(options => {
     try {
-      for (const dir of installPlugin(options)) console.log("Installed", dir);
+      for (const {dir, backup, retired} of installPlugin(options)) {
+        console.log("Installed", dir);
+        if (backup) console.log(`Retired ${retired} entries. Backup: ${backup}`);
+      }
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));
       process.exitCode = 1;

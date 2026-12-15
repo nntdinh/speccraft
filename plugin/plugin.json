@@ -1,7 +1,7 @@
 {
   "name": "speccraft",
   "displayName": "SpecCraft",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Plan a requirement, implement it and hand over a tested preview.",
   "suggestedPrompts": [
     "Set up SpecCraft for this project",

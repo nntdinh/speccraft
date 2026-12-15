@@ -1,6 +1,6 @@
 {
   "name": "@nntdinh/speccraft",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Plan, implement and verify changes with a running preview.",
   "author": "Dinh Nguyen <nguyenngocthiendinh@gmail.com>",
   "license": "MIT",

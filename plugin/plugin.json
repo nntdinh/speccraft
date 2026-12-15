@@ -2,12 +2,12 @@
   "name": "speccraft",
   "displayName": "SpecCraft",
   "version": "0.1.4",
-  "description": "Unified Spec-Driven Engineering framework covering Product Spec, Technical Architecture, UI/UX Design, and Centralized Living Docs with Swarm and Code Mode workflows.",
+  "description": "Plan a requirement, implement it and hand over a tested preview.",
   "suggestedPrompts": [
-    "Onboard this existing codebase into SpecCraft Living Docs with /speccraft-onboard",
-    "Propose a new SpecCraft change for adding user profile settings",
-    "Run a parallel 4-angle Code Mode review on my active change",
-    "Check for doc drift and sync my completed change back into docs/",
-    "Prepare this project for production deployment with /speccraft-devops"
+    "Set up SpecCraft for this project",
+    "Plan Google sign-in",
+    "Implement the approved plan and send the test link",
+    "Show the starter UI components",
+    "Check the preview and tell me what to test"
   ]
 }

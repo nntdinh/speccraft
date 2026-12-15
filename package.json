@@ -1,7 +1,7 @@
 {
   "name": "@nntdinh/speccraft",
   "version": "0.1.4",
-  "description": "Unified Spec-Driven Engineering framework covering Product Spec, Technical Architecture, UI/UX Design, and Centralized Living Docs with Swarm & Code Mode support.",
+  "description": "Plan, implement and verify changes with a running preview.",
   "author": "Dinh Nguyen <nguyenngocthiendinh@gmail.com>",
   "license": "MIT",
   "repository": {
@@ -19,8 +19,7 @@
     "antigravity",
     "ai-engineering",
     "architecture",
-    "cli",
-    "swarm"
+    "cli"
   ],
   "publishConfig": {
     "access": "public"
@@ -30,11 +29,19 @@
     "speccraft": "dist/cli/index.js"
   },
   "files": [
-    "dist",
-    "templates",
-    "plugin",
-    "README.md",
-    "LICENSE"
+    "dist/cli/index.js",
+    "dist/core/plugin.js",
+    "dist/schemas/tokens.js",
+    "templates/onboard",
+    "templates/change",
+    "templates/module",
+    "templates/presets",
+    "plugin/plugin.json",
+    "plugin/rules",
+    "plugin/skills/speccraft-onboard",
+    "plugin/skills/speccraft-plan",
+    "plugin/skills/speccraft-caveman",
+    "plugin/skills/speccraft-implement"
   ],
   "scripts": {
     "build": "tsc",
@@ -42,16 +49,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:workflows": "python -c \"import ast, glob; [compile(open(f, encoding='utf-8').read(), f, 'exec', flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT) for f in glob.glob('plugin/workflows/*.py')]; print('Workflows syntax OK')\"",
     "version": "node -e \"const fs=require('fs');const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));const p=JSON.parse(fs.readFileSync('plugin/plugin.json','utf8'));p.version=pkg.version;fs.writeFileSync('plugin/plugin.json',JSON.stringify(p,null,2)+'\\n');\" && git add plugin/plugin.json",
-    "prepublishOnly": "npm run typecheck && npm run build && npm test && npm run check:workflows",
-    "install:plugin": "node -e \"const fs=require('fs'),os=require('os'),p=require('path');const d=p.join(os.homedir(),'.gemini','config','plugins','speccraft');fs.rmSync(d,{recursive:true,force:true});fs.cpSync('plugin',d,{recursive:true});console.log('Installed plugin to',d)\""
+    "prepublishOnly": "npm run typecheck && npm run build && npm test",
+    "install:plugin": "npm run build && node dist/cli/index.js install-plugin"
   },
   "dependencies": {
-    "@nntdinh/speccraft": "^0.1.3",
     "commander": "^13.1.0",
-    "picocolors": "^1.1.1",
-    "yaml": "^2.7.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
@@ -61,6 +64,6 @@
     "vitest": "^3.0.7"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.1.0"
   }
 }

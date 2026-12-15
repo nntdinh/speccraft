@@ -24,6 +24,9 @@ with sync_playwright() as playwright:
         assert page.request.get(URL + "registry.json").status == 404
         assert page.request.get(URL + "all-components.html").status == 404
         assert page.locator("section.item").count() == 24
+        assert page.locator("details.source").count() == 24
+        assert "get-component.mjs" not in page.content()
+        assert page.locator("#guide").count() == 1
         assert not page.locator("[id]").evaluate_all(
             "(xs) => xs.map(el => el.id).filter((id, i, all) => all.indexOf(id) !== i)"
         ), "duplicate IDs"

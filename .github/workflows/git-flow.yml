@@ -32,15 +32,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
-      - run: npm run check:workflows
       - run: node --test tests/delivery-integration/packed.mjs
       - run: node scripts/git-flow.mjs check
-      - name: Verify reference catalog
-        run: |
-          if test -f .speccraft/component-ref/all-components.html; then
-            node dist/cli/index.js component build
-            node dist/cli/index.js component check
-          fi
+      - run: node tests/delivery-ui/prepare.mjs
       - name: Preview release
         if: github.event_name == 'workflow_dispatch' && inputs.scenario != 'check'
         env:

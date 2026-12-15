@@ -1,234 +1,58 @@
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { COMMON_RULE_FILES, RULE_FILES } from "./rules.js";
-import os from "node:os";
-import path from "node:path";
-import { getPluginDir, getTemplatesDir } from "./paths.js";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-export type PluginTarget = "antigravity" | "codex" | "all";
-export type SinglePluginTarget = "antigravity" | "codex";
+import { DesignTokensSchema } from "../schemas/tokens.js";
 
-export interface InstallPluginOptions {
-  target?: PluginTarget;
-  destDir?: string;
-  webkit?: boolean;
-}
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const source = join(root, "plugin");
+const skills = ["speccraft-onboard", "speccraft-plan", "speccraft-implement", "speccraft-caveman"];
 
-export interface TargetInstallDetail {
-  target: SinglePluginTarget;
-  destDir: string;
-  includedRules: string[];
-  skillsInstalled: string[];
-  agentsMdPath?: string;
-}
-
-export interface InstallPluginResult {
-  target: PluginTarget;
-  destDir: string;
-  includedRules: string[];
-  webkit: boolean;
-  installations: TargetInstallDetail[];
-}
-
-export const SPECCRAFT_AGENTS_START = "<!-- speccraft:start -->";
-export const SPECCRAFT_AGENTS_END = "<!-- speccraft:end -->";
-
-function renderPluginRule(raw: string): string {
-  return raw
-    .replaceAll(" — {{PROJECT_NAME}}", "")
-    .replaceAll("{{PROJECT_NAME}}", "Default");
-}
-
-export function getCodexHomeDir(): string {
-  const envHome = process.env.CODEX_HOME?.trim();
-  return envHome ? path.resolve(envHome) : path.join(os.homedir(), ".codex");
-}
-
-export function upsertManagedAgentsMd(
-  agentsMdPath: string,
-  rulesContent: string
-): void {
-  const block = `${SPECCRAFT_AGENTS_START}\n${rulesContent.trim()}\n${SPECCRAFT_AGENTS_END}`;
-  mkdirSync(path.dirname(agentsMdPath), { recursive: true });
-
-  if (!existsSync(agentsMdPath)) {
-    writeFileSync(agentsMdPath, `${block}\n`, "utf8");
-    return;
+function installRules(file: string) {
+  const start = "<!-- speccraft:start -->";
+  const end = "<!-- speccraft:end -->";
+  const old = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const rules = readFileSync(join(source, "rules/AGENTS.md"), "utf8").trim();
+  const block = [start, rules, end].join("\n");
+  const i = old.indexOf(start), j = old.indexOf(end);
+  if (i === -1 && j === -1) {
+    writeFileSync(file, (old ? old.trimEnd() + "\n\n" : "") + block + "\n");
+  } else if (i >= 0 && j > i && old.lastIndexOf(start) === i && old.lastIndexOf(end) === j) {
+    writeFileSync(file, old.slice(0, i) + block + old.slice(j + end.length));
+  } else {
+    throw new Error("Check SpecCraft markers in " + file);
   }
-
-  const existing = readFileSync(agentsMdPath, "utf8");
-  const startIdx = existing.indexOf(SPECCRAFT_AGENTS_START);
-  const endIdx = existing.indexOf(SPECCRAFT_AGENTS_END);
-
-  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
-    const before = existing.slice(0, startIdx);
-    const after = existing.slice(endIdx + SPECCRAFT_AGENTS_END.length);
-    const updated = `${before}${block}${after}`;
-    writeFileSync(
-      agentsMdPath,
-      updated.endsWith("\n") ? updated : `${updated}\n`,
-      "utf8"
-    );
-    return;
-  }
-
-  if (existing.trim().length === 0) {
-    writeFileSync(agentsMdPath, `${block}\n`, "utf8");
-    return;
-  }
-
-  writeFileSync(agentsMdPath, `${existing.trimEnd()}\n\n${block}\n`, "utf8");
 }
 
-function writeBundledRules(destRulesDir: string, webkit: boolean): string[] {
-  mkdirSync(destRulesDir, { recursive: true });
+interface Options { target?: string; dest?: string; webkit?: boolean }
 
-  const includedRules: string[] = ["AGENTS.md"];
-
-  const bundle = (folder: string, names: string[]) => {
-    for (const name of names) {
-      const template = readFileSync(path.join(getTemplatesDir(), folder, name), "utf8");
-      writeFileSync(path.join(destRulesDir, name), renderPluginRule(template), "utf8");
-      includedRules.push(name);
+export function installPlugin({ target = "antigravity", dest, webkit }: Options = {}) {
+  const tokens = join(root, "templates/onboard/.speccraft/design/tokens.json");
+  DesignTokensSchema.parse(JSON.parse(readFileSync(tokens, "utf8")));
+  const homes = new Map([
+    ["codex", process.env.CODEX_HOME || join(homedir(), ".codex")],
+    ["antigravity", join(homedir(), ".gemini/config/plugins/speccraft")],
+  ]);
+  if (target === "all" && dest) throw new Error("--dest requires one target");
+  const targets = target === "all" ? [...homes.keys()] : [target];
+  return targets.map(agent => {
+    const home = homes.get(agent);
+    if (!home) throw new Error("Invalid target: " + agent);
+    const dir = resolve(dest || home);
+    const rules = agent === "codex" ? dir : join(dir, "rules");
+    mkdirSync(rules, {recursive:true});
+    installRules(join(rules, "AGENTS.md"));
+    if (agent === "antigravity") cpSync(join(source, "plugin.json"), join(dir, "plugin.json"));
+    for (const skill of skills) {
+      const path = join("skills", skill);
+      cpSync(join(source, path), join(dir, path), {recursive:true});
     }
-  };
-
-  bundle("rules", [RULE_FILES.general, ...COMMON_RULE_FILES]);
-  if (webkit) {
-    bundle("presets/webkit", [RULE_FILES.backend, RULE_FILES.frontend]);
-  }
-
-  return includedRules;
-}
-
-function listSkillNames(skillsSrcDir: string): string[] {
-  if (!existsSync(skillsSrcDir)) return [];
-  return readdirSync(skillsSrcDir)
-    .filter((entry) => statSync(path.join(skillsSrcDir, entry)).isDirectory())
-    .sort();
-}
-
-function installForAntigravity(
-  srcDir: string,
-  destDir: string,
-  webkit: boolean
-): TargetInstallDetail {
-  rmSync(destDir, { recursive: true, force: true });
-  mkdirSync(path.dirname(destDir), { recursive: true });
-  cpSync(srcDir, destDir, { recursive: true });
-
-  const destRulesDir = path.join(destDir, "rules");
-  const includedRules = writeBundledRules(destRulesDir, webkit);
-  const skillsInstalled = listSkillNames(path.join(srcDir, "skills"));
-
-  return {
-    target: "antigravity",
-    destDir,
-    includedRules,
-    skillsInstalled,
-  };
-}
-
-function installForCodex(
-  srcDir: string,
-  destDir: string,
-  webkit: boolean
-): TargetInstallDetail {
-  mkdirSync(destDir, { recursive: true });
-
-  // 1. Copy SpecCraft skills into <codexHome>/skills/<skillName> without removing unrelated user skills
-  const skillsSrcDir = path.join(srcDir, "skills");
-  const skillsDestDir = path.join(destDir, "skills");
-  mkdirSync(skillsDestDir, { recursive: true });
-
-  const skillsInstalled = listSkillNames(skillsSrcDir);
-  for (const skillName of skillsInstalled) {
-    const srcSkill = path.join(skillsSrcDir, skillName);
-    const destSkill = path.join(skillsDestDir, skillName);
-    rmSync(destSkill, { recursive: true, force: true });
-    cpSync(srcSkill, destSkill, { recursive: true });
-  }
-
-  // 2. Upsert managed SpecCraft block in <codexHome>/AGENTS.md (preserves user's own rules)
-  const agentsRuleSrc = path.join(srcDir, "rules", "AGENTS.md");
-  const agentsMdPath = path.join(destDir, "AGENTS.md");
-  if (existsSync(agentsRuleSrc)) {
-    const rulesContent = readFileSync(agentsRuleSrc, "utf8");
-    upsertManagedAgentsMd(agentsMdPath, rulesContent);
-  }
-
-  // 3. Store bundled rules reference under <codexHome>/speccraft/rules/
-  const destRulesDir = path.join(destDir, "speccraft", "rules");
-  mkdirSync(destRulesDir, { recursive: true });
-  if (existsSync(agentsRuleSrc)) {
-    cpSync(agentsRuleSrc, path.join(destRulesDir, "AGENTS.md"));
-  }
-  const includedRules = writeBundledRules(destRulesDir, webkit);
-
-  return {
-    target: "codex",
-    destDir,
-    includedRules,
-    skillsInstalled,
-    agentsMdPath,
-  };
-}
-
-export function installPlugin(
-  opts: InstallPluginOptions = {}
-): InstallPluginResult {
-  const srcDir = getPluginDir();
-  if (!existsSync(srcDir)) {
-    throw new Error(`Plugin source directory not found at ${srcDir}`);
-  }
-
-  const target: PluginTarget = opts.target ?? "antigravity";
-  if (target !== "antigravity" && target !== "codex" && target !== "all") {
-    throw new Error(
-      `Invalid target "${String(target)}". Use: antigravity | codex | all.`
-    );
-  }
-
-  if (target === "all" && opts.destDir) {
-    throw new Error(
-      `Cannot use --dest with --target all because antigravity and codex use separate directories.`
-    );
-  }
-
-  const webkit = Boolean(opts.webkit);
-  const targetsToInstall: SinglePluginTarget[] =
-    target === "all" ? ["antigravity", "codex"] : [target];
-
-  const installations: TargetInstallDetail[] = [];
-
-  for (const singleTarget of targetsToInstall) {
-    if (singleTarget === "antigravity") {
-      const destDir = opts.destDir
-        ? path.resolve(opts.destDir)
-        : path.join(os.homedir(), ".gemini", "config", "plugins", "speccraft");
-      installations.push(installForAntigravity(srcDir, destDir, webkit));
-    } else {
-      const destDir = opts.destDir
-        ? path.resolve(opts.destDir)
-        : getCodexHomeDir();
-      installations.push(installForCodex(srcDir, destDir, webkit));
-    }
-  }
-
-  const primary = installations[0];
-  return {
-    target,
-    destDir: primary.destDir,
-    includedRules: primary.includedRules,
-    webkit,
-    installations,
-  };
+    const assets = join(dir, "skills/speccraft-onboard/assets");
+    cpSync(join(root, "templates/onboard"), assets, {recursive:true});
+    if (webkit) cpSync(join(root, "templates/presets/webkit"), join(assets,".speccraft/rules"), {recursive:true});
+    cpSync(join(root,"templates/change"), join(dir,"skills/speccraft-plan/assets"), {recursive:true});
+    cpSync(join(root,"templates/module"), join(dir,"skills/speccraft-implement/assets"), {recursive:true});
+    return dir;
+  });
 }

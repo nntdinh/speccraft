@@ -1,29 +1,42 @@
-# Module: `<module-name>`
+# {{MODULE}}
 
-> Keep this module doc concise (<= 150 lines). Co-locate this module's **User Stories**, **API/Event Contracts**, and **UI Screens** here.
+- **Does:** <1 line: what module does>
+- **Owns:** <tables / state / domain data>
+- **Entry:** <routes / APIs / events>
+- **Depends:** <modules / services, or "none">
 
-## 1. Overview & Boundaries
-- **Bounded Context:** {{TODO: What domain responsibility this module owns}}
-- **Owned Source Globs:** `src/modules/<module-name>/**`
-- **Allowed Dependencies:** `shared/*`, (list public module facades only)
-- **Owned Data / Tables:** {{TODO: Tables or collections owned exclusively by this module}}
+## User stories
+| Who | Want | Done when |
+| --- | --- | --- |
+| <role> | <action> | <check> |
 
-## 2. User Stories & Acceptance Criteria
-- **US-01:** As a `{{TODO: role}}`, I want `{{TODO: action}}` so that `{{TODO: outcome}}`.
-  - [ ] AC-1: {{TODO: Observable behavior}}
+## Flow
+```mermaid
+flowchart TD
+    In --> Validate
+    Validate -->|ok| Action --> Out
+    Validate -->|bad| Err
+```
 
-## 3. API & Event Contracts
+## Rules & Edge cases
+- **Rule:** <decision / permission>
+- **Edge:** <null / dup / timeout / fail> -> <behavior / err>
 
-### HTTP / RPC Endpoints
-| Method | Path | Request | Response | Auth |
-| --- | --- | --- | --- | --- |
-| `GET` | `/api/<module-name>/...` | — | `{ ... }` | Auth |
-
-### Internal Facade & Domain Events
-| Type (`Facade` / `Event`) | Name | Payload / Signature | Consumers |
+## Contracts
+| Name | In | Out | Err |
 | --- | --- | --- | --- |
-| `Event` | `<module>.created` | `{ id, ... }` | — |
+| `<API/event>` | `<fields>` | `<fields>` | `<code/msg>` |
 
-## 4. UI Screens & Flows
-- **Screens:** Link to `docs/design/screens/<screen>.md` (or summarize route + states here)
-- **Flows:** Link to `docs/design/flows/CORE_FLOWS.md`
+## Data
+- `<entity>`: `<key fields>` (`<constraints>`)
+- **Relations:** `<A 1-n B>`
+
+## Screens
+| Route / Screen | Layout & Components | States (load / empty / err / ok) |
+| --- | --- | --- |
+| `/path` | <regions + components> | <4 states short> |
+
+## Check
+| Input | Expect | Where |
+| --- | --- | --- |
+| `<real input>` | `<result>` | `<test file / cmd>` |

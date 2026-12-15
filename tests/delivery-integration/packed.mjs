@@ -2,19 +2,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, readdirSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const cli = resolve(process.env.SPECCRAFT_CLI || join(root, "dist/cli/index.js"));
-const reader = "scripts/get-component.mjs";
 const flow = "scripts/git-flow.mjs";
-const ref = ".speccraft/component-ref/";
-const source = ref + "all-components.html";
-const registry = ref + "registry.json";
-const guideline = ".speccraft/rules/design-guideline.md";
 
 function project(t) {
   const cwd = mkdtempSync(join(tmpdir(), "speccraft-delivery-"));
@@ -44,138 +39,68 @@ function project(t) {
     mkdirSync(dirname(join(cwd, path)), { recursive: true });
     writeFileSync(join(cwd, path), value);
   };
-  const init = (...args) => node(cli, "init", "--yes", "--name", "Delivery", ...args);
-  init("--target", "all");
-  return { cwd, node, fail, git, read, write, init };
+  return { cwd, node, fail, git, read, write };
 }
 
-test("fresh install, repeat init, custom upgrade and exported skill", t => {
-  const { cwd, read, write, init, node } = project(t);
-  const templates = [
-    ["modules/_template/MODULE.md", "module/MODULE.md"],
-    ["architecture/adr/0001-template.md", "adr/0001-template.md"],
-    ["design/screens/SCREEN_TEMPLATE.md", "screen/SCREEN_TEMPLATE.md"],
-  ];
-  init("--target", "all");
-  for (const [old, target] of templates) {
-    assert.ok(!existsSync(join(cwd, "docs", old)));
-    assert.ok(read("templates/" + target).trim());
-    write("docs/" + old, "my edited file");
+test("only install-plugin is public, user instructions survive re-install", t => {
+  const { cwd, node, fail, read, write } = project(t);
+  for (const cmd of ["init","plan","onboard","preview","status","archive","devops","component","rule","validate","context"]) {
+    assert.match(fail(cli, cmd), /unknown command/);
   }
-  for (const path of [".agents/skills/speccraft-component-ref/SKILL.md", ".claude/commands/speccraft-component-ref.md"]) {
-    assert.match(read(path), /get-component\.mjs/);
-  }
-  assert.equal(read(guideline).replaceAll("\r\n", "\n"),
-    readFileSync(join(root, "templates/rules/design-guideline.md"), "utf8").replaceAll("\r\n", "\n"));
-  write(guideline, "Team rules");
-  assert.match(node(cli, "rule", "design", "--diff"), /-Team rules/);
-  assert.equal(read(guideline), "Team rules");
-  write("docs/INDEX.md", "Team index");
-  init("--migrate-templates");
-  for (const [old] of templates) assert.equal(read("docs/" + old), "my edited file");
-  assert.equal(read(guideline), "Team rules");
-  assert.equal(read("docs/INDEX.md"), "Team index");
-  node(cli, "devops", "--init-git-scripts");
-  write(flow, "// edited");
-  node(cli, "devops", "--init-git-scripts");
-  assert.equal(read(flow), "// edited");
+  write("agent/AGENTS.md", "My rules");
+  const install = () => node(cli, "install-plugin", "--target", "codex", "--dest", join(cwd,"agent"));
+  install();
+  install();
+  assert.match(read("agent/AGENTS.md"), /My rules/);
+  assert.equal(read("agent/AGENTS.md").match(/speccraft:start/g).length,1);
 });
 
-function block(tag, status, value) {
-  const metadata = { name: "Nút chính", status };
-  if (status === "used") metadata.source = "src/page.html";
-  return ["<!-- component:" + tag + " -->", "<!-- " + JSON.stringify(metadata) + " -->",
-    "<style>." + tag + "{font:inherit}</style>",
-    '<button class="' + tag + '">' + value + "</button>",
-    "<!-- /component:" + tag + " -->"].join("\n");
-}
-
-test("one UTF-8 byte range per get, stable preview and used-only guideline", t => {
-  const { node, fail, read, write } = project(t);
-  const tag = "button-primary";
-  const command = (...args) => node(cli, "component", ...args);
-  const all = read(source);
-  for (const id of ("header sidebar page-header h1 h2 h3 text dropdown text-input text-area multi-select " +
-    "auto-complete button-primary button-secondary popup-menu toastr modal-dialog card table list background border active-state responsive-size").split(" ")) {
-    assert.ok(all.includes("<!-- component:" + id + " -->"), id);
-  }
-  write("src/page.html", "<button>Lưu</button>");
-  const original = "Before\n" + read(guideline) + "\nAfter";
-  write(guideline, original);
-  for (const eol of ["\n", "\r\n"]) {
-    const html = ["<!doctype html><html><body>Tiếng Việt 🌱", block("prev", "planned", "NEIGHBOR1"),
-      block(tag, "used", "Lưu"), block(tag + "-large", "planned", "NEIGHBOR2"), "</body></html>"].join("\n").replaceAll("\n", eol);
-    write(source, html);
-    command("sync");
-    command("build");
-    command("check");
-    const guide = read(guideline);
-    const region = /<!-- component-ref:start -->[\s\S]*?<!-- component-ref:end -->/;
-    assert.equal(guide.replace(region, ""), original.replace(region, ""));
-    const rows = guide.match(region)[0].split(/\r?\n/).filter(row => row.includes(tag));
-    assert.equal(rows.length, 1);
-    assert.deepEqual(rows[0].split("|").map(s => s.trim()), ["", "Nút chính", "`button-primary`", ""]);
-    assert.doesNotMatch(guide.match(region)[0], /NEIGHBOR|src\/page|button-primary-large|prev|<style>/);
-    const index = read(registry);
-    assert.doesNotMatch(index, /<style>|NEIGHBOR/);
-    const { offset, length } = JSON.parse(index).components.find(item => item.tag === tag);
-    const range = Buffer.from(html).subarray(offset, offset + length).toString();
-    assert.ok(range.includes("Lưu"));
-    assert.doesNotMatch(range, /NEIGHBOR/);
-    const preview = read(ref + "index.html");
-    command("build");
-    assert.equal(read(registry), index);
-    assert.equal(read(ref + "index.html"), preview);
-    assert.ok(JSON.parse(command("list", "--json")).includes(tag));
-    const traced = (...args) => {
-      write("ranges.log", "");
-      const result = node("--import", new URL("./watch-range.mjs", import.meta.url).href, ...args);
-      let position = offset;
-      for (const line of read("ranges.log").trim().split("\n")) {
-        const [start, bytes] = JSON.parse(line);
-        assert.equal(start, position);
-        position += bytes;
-      }
-      assert.equal(position, offset + length);
-      return result;
-    };
-    const snippet = traced(reader, tag);
-    assert.match(snippet, /<style>.*<\/style>[\s\S]+Lưu/);
-    assert.ok(preview.includes(snippet));
-    assert.doesNotMatch(snippet, /NEIGHBOR|component:|source|status/);
-    assert.equal(traced(cli, "component", "get", tag), snippet);
-    const json = JSON.parse(command("get", tag, "--json"));
-    assert.equal(json.tag, tag);
-    assert.equal(json.html.trim(), snippet);
-    fail(reader, "button");
-    write(source, html.replace("Nút chính", "Tùy chọn").replace('"name":"Nút chính","status":"used"', '"name":"Lưu","status":"used"'));
-    command("sync");
-    assert.match(read(guideline).match(region)[0], /Lưu/);
-    write(source, html.replace("Lưu", "Mưu"));
-    fail(reader, tag);
-    fail(cli, "component", "check");
-    write(source, html.replace('"used"', '"planned"').replace(',"source":"src/page.html"', ''));
-    command("sync");
-    assert.doesNotMatch(read(guideline).match(region)[0], /button-primary/);
-  }
+test("installed skills onboard existing code and resume one two-file plan", t => {
+  const { cwd, node, fail, read, write } = project(t);
+  node(cli,"install-plugin","--dest",join(cwd,"agent"));
+  const onboard="agent/skills/speccraft-onboard/onboard.mjs";
+  const plan="agent/skills/speccraft-plan/plan.mjs";
+  write("docs/INDEX.md","Custom index");
+  write("compose.yaml","services: {}");
+  node(onboard);
+  assert.match(read(".speccraft/config.yaml"), /docker compose/);
+  assert.equal(read(".speccraft/design/components.html").match(/<!-- component:/g).length,24);
+  assert.equal(readdirSync(join(cwd,".speccraft/rules")).length,6);
+  write(".speccraft/rules/constitution.md","Team rules");
+  node(onboard);
+  assert.equal(read("docs/INDEX.md"),"Custom index");
+  assert.equal(read(".speccraft/rules/constitution.md"),"Team rules");
+  fail(plan,"../escape","Unsafe");
+  node(plan,"sign-in","Đăng nhập");
+  const dir=".speccraft/changes/sign-in/";
+  assert.deepEqual(readdirSync(join(cwd,dir)).sort(),["CHECKLIST.md","PLAN.md"]);
+  const checks=read(dir+"CHECKLIST.md");
+  assert.equal(checks.match(/^- \[ \]/gm).length,10);
+  assert.match(checks,/^## 5\./m);
+  write(dir+"PLAN.md","My approved plan");
+  node(plan,"sign-in","Another request");
+  assert.equal(read(dir+"PLAN.md"),"My approved plan");
+  write(".speccraft/changes/old/change.yaml","old");
+  fail(plan,"old","legacy");
 });
 
-test("invalid markers and corrupt offsets fail without disclosing adjacent blocks", t => {
-  const { node, read, write, fail } = project(t);
-  const valid = block("first", "planned", "NEIGHBOR");
-  write(source, valid);
-  fail(reader, "first");
-  node(cli, "component", "build");
-  const index = JSON.parse(read(registry));
-  index.components[0].offset += 1;
-  write(registry, JSON.stringify(index));
-  fail(reader, "first");
-  fail(cli, "component", "get", "first");
-  for (const malformed of [valid + "\n" + valid, valid.replace("/component:first", "/component:other"),
-    valid.split("<!-- /component:")[0], valid.replace("NEIGHBOR", block("nested", "planned", "text"))]) {
-    write(source, malformed);
-    fail(cli, "component", "build");
-  }
+test("local preview verifies the feature and stops on errors", t => {
+  const {cwd, node, fail, write} = project(t);
+  node(cli,"install-plugin","--target","codex","--dest",join(cwd,"agent"));
+  const preview="agent/skills/speccraft-implement/preview.mjs";
+  const address="http://127.0.0.1:38638";
+  const args=["--health",address,"--url",address+"/feature","--timeout","3000"];
+  write("fail.cjs","process.exit(2)");
+  fail(preview,"--build","node fail.cjs",...args);
+  write("serve.cjs",`
+    const server = require("node:http").createServer((req,res) => {
+      res.end("ok");
+      if(req.url==="/feature") server.close();
+    }).listen(38638,"127.0.0.1");
+    setTimeout(()=>server.close(),5000).unref();
+  `);
+  assert.match(node(preview,"--build","node -v","--start","node serve.cjs",...args),/Ready.*feature/);
+  assert.match(fail(preview,"--build","node -v","--url",address+"/missing","--timeout","100"),/unavailable/);
 });
 
 const target = ["--remote", "origin", "--branch", "main"];
@@ -183,7 +108,7 @@ const target = ["--remote", "origin", "--branch", "main"];
 function repository(t) {
   const fixture = project(t);
   const { git, cwd, read, write, node } = fixture;
-  node(cli, "devops", "--init-git-scripts");
+  write(flow, readFileSync(join(root,flow),"utf8"));
   const version = "1.2.3";
   const name = "temp-app";
   const versionHook = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).scripts.version;

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .speccraft/
+!templates/onboard/.speccraft/
 *.log
 __pycache__/
 *.pyc

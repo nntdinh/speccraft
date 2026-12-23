@@ -41,6 +41,7 @@
     "plugin/rules",
     "plugin/skills/speccraft-onboard",
     "plugin/skills/speccraft-plan",
+    "plugin/skills/speccraft-fixbug",
     "plugin/skills/speccraft-caveman",
     "plugin/skills/speccraft-implement"
   ],

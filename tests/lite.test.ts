@@ -21,11 +21,15 @@ it.each(["codex", "antigravity"])("installs workflow skills and default Caveman 
   const dest = fixture(onTestFinished);
   installPlugin({target, dest});
   const skills = join(dest,"skills");
-  expect(readdirSync(skills).sort()).toEqual(["speccraft-caveman","speccraft-implement","speccraft-onboard","speccraft-plan"]);
+  expect(readdirSync(skills).sort()).toEqual(["speccraft-caveman","speccraft-fixbug","speccraft-implement","speccraft-onboard","speccraft-plan"]);
   const rules = join(dest, target === "codex" ? "AGENTS.md" : "rules/AGENTS.md");
   expect(readFileSync(rules, "utf8")).toContain("speccraft-caveman");
   expect(readFileSync(join(skills, "speccraft-caveman/SKILL.md"), "utf8"))
     .toBe(readFileSync("plugin/skills/speccraft-caveman/SKILL.md", "utf8"));
+  for (const file of ["speccraft-fixbug/SKILL.md", "speccraft-implement/archive.mjs"]) {
+    expect(readFileSync(join(skills, file))).toEqual(readFileSync(join("plugin/skills", file)));
+  }
+  expect(readFileSync(rules, "utf8")).toContain("speccraft-fixbug");
   const onboard = join(skills, "speccraft-onboard/onboard.mjs");
   const run = () => spawnSync(process.execPath, [onboard, "New app", "web", "webkit"], {cwd:dest, encoding:"utf8"});
   expect(run().status).toBe(0);

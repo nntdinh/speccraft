@@ -9,7 +9,7 @@ import { DesignTokensSchema } from "../schemas/tokens.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const source = join(root, "plugin");
-const skills = ["speccraft-onboard", "speccraft-plan", "speccraft-implement", "speccraft-caveman"];
+const skills = ["speccraft-onboard", "speccraft-plan", "speccraft-fixbug", "speccraft-implement", "speccraft-caveman"];
 
 function managedRules(file: string, antigravity: boolean) {
   const start = "<!-- speccraft:start -->";

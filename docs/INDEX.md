@@ -1,17 +1,19 @@
 # SpecCraft
 
-Developers describe a problem and approve two short planning documents.
+Developers approve a plan, quick edit or diagnosed fix.
 The agent implements by module, tests, writes docs and keeps a preview running.
-One command installs three workflow skills and Caveman for Codex or Antigravity.
+One command installs four workflow skills and Caveman for Codex or Antigravity.
 Caveman keeps chat and docs concise by default.
 Standalone helpers preserve project files and require no project dependencies.
-The user tests the feature before sign-off.
+Live acceptance precedes task commits and archival.
 
 ```mermaid
 flowchart LR
-    Install --> Onboard --> Plan --> Approval --> Implement --> Preview
+    Install --> Onboard --> Route
+    Route --> Plan & Quick & Fixbug
+    Plan & Quick & Fixbug --> Approval --> Implement --> Test --> Build --> Preview
     Preview -->|Feedback| Implement
-    Preview -->|Accepted| Done
+    Preview -->|Accepted| Commit --> Archive
 ```
 
 | Module | Responsibility | Source |

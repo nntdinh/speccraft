@@ -14,7 +14,7 @@ flowchart LR
 ```
 
 ## Contracts and behavior
-Codex uses AGENTS.md in its home. Antigravity uses rules/AGENTS.md and plugin.json. Each skill receives its own assets. Bundled template files are refreshed during install. Project files are created separately.
+Codex uses AGENTS.md in its home. Antigravity uses rules/AGENTS.md and plugin.json. Both targets install onboard, plan, fixbug, implement and caveman. The implement skill includes preview.mjs and archive.mjs. Each skill receives its own assets. Bundled template files are refreshed during install. Project files are created separately.
 
 ## Upgrade
 - Match retired skill folder and frontmatter name. Never delete by prefix.

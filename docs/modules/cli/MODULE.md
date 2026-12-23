@@ -1,7 +1,7 @@
 # Cli
 
 ## User story
-As a developer I want one command to install four skills and retire older versions.
+As a developer I want one command to install five skills and retire older versions.
 
 ## Acceptance criteria
 Help shows only install-plugin. Output includes the backup folder when files change. Unknown commands and invalid targets return a nonzero exit code.

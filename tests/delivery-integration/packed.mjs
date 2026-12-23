@@ -43,7 +43,7 @@ function project(t) {
 }
 
 test("only install-plugin is public, user instructions survive re-install", t => {
-  const { cwd, node, fail, read, write } = project(t);
+  const { cwd, node, fail, read, write, git } = project(t);
   for (const cmd of ["init","plan","onboard","preview","status","archive","devops","component","rule","validate","context"]) {
     assert.match(fail(cli, cmd), /unknown command/);
   }
@@ -53,6 +53,13 @@ test("only install-plugin is public, user instructions survive re-install", t =>
   install();
   install();
   assert.match(read("agent/AGENTS.md"), /My rules/);
+  assert.match(read("agent/skills/speccraft-fixbug/SKILL.md"), /name: speccraft-fixbug/);
+  git("init");
+  git("-c","user.name=Demo","-c","user.email=test@example.org","commit","--allow-empty","-m","task");
+  write(".speccraft/config.yaml","projectName: demo");
+  write(".speccraft/changes/demo/PLAN.md","Accepted");
+  node("agent/skills/speccraft-implement/archive.mjs","demo",git("rev-parse","HEAD"),"--accepted");
+  assert.equal(read(".speccraft/archive/demo/PLAN.md"),"Accepted");
   assert.equal(read("agent/AGENTS.md").match(/speccraft:start/g).length,1);
 });
 
